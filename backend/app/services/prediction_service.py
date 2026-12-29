@@ -176,5 +176,10 @@ async def predict_variant_impact(variant: VariantInput) -> PredictionResponse:
         external_annotation=external_annot,
         explanation=explanation,
         scientific_disclaimer=settings.SCIENTIFIC_DISCLAIMER,
-        model_version=f"{model_manager.metrics.get('selected_model', 'Random Forest')} v{settings.VERSION}"
+        model_version=f"{model_manager.metrics.get('selected_model', 'Random Forest')} ({model_manager.active_pipeline_version})",
+        model_status=model_manager.active_model_status,
+        probability_calibration_status="uncalibrated",
+        warnings=[
+            "Model probabilities are uncalibrated research outputs, not clinically validated probabilities."
+        ]
     )

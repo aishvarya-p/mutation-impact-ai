@@ -135,19 +135,54 @@ class GeneticFeatureExtractor(BaseEstimator, TransformerMixin):
         df = df.reset_index(drop=True)
         
         if y is not None:
-            y_arr = np.asarray(y)
+            y_arr = np.asarray(y).ravel()
+            if len(y_arr) != len(df):
+                raise ValueError(f"Length mismatch between X ({len(df)}) and y ({len(y_arr)}).")
             self.global_pathogenicity_prior_ = float(np.mean(y_arr))
             
             if 'GeneSymbol' in df.columns:
                 df['_y_tmp'] = y_arr
-                gene_grouped = df.groupby('GeneSymbol')['_y_tmp'].agg(['sum', 'count'])
+                df['_gene_norm'] = df['GeneSymbol'].fillna('UNKNOWN').astype(str).str.strip().str.upper()
+                gene_grouped = df.groupby('_gene_norm')['_y_tmp'].agg(['sum', 'count'])
                 gene_scores = (gene_grouped['sum'] + self.smoothing * self.global_pathogenicity_prior_) / (gene_grouped['count'] + self.smoothing)
                 self.gene_pathogenicity_map_ = gene_scores.to_dict()
-                df.drop(columns=['_y_tmp'], inplace=True)
+                df = df.drop(columns=['_y_tmp', '_gene_norm'])
         
         dummy_out = self._extract_features_df(df.head(2))
         self.feature_names_ = list(dummy_out.columns)
         return self
+
+    def fit_transform(self, X, y=None, **fit_params):
+        """
+        Fits full-training gene propensity map for future transform() calls,
+        while returning strictly leave-one-out (LOO) encoded gene propensity
+        for training rows so no row's own label influences its own feature
+        (neither through gene sum nor through global prior).
+        """
+        self.fit(X, y)
+        df = X.copy() if isinstance(X, pd.DataFrame) else pd.DataFrame(X)
+        df = df.reset_index(drop=True)
+        feat_df = self._extract_features_df(df)
+
+        if y is not None and 'GeneSymbol' in df.columns:
+            y_arr = np.asarray(y, dtype=float).ravel()
+            n = len(y_arr)
+            if n <= 1:
+                loo_scores = np.full(n, 0.5, dtype=float)
+            else:
+                total_sum = float(np.sum(y_arr))
+                prior_minus_i = (total_sum - y_arr) / (n - 1)
+                genes_norm = df['GeneSymbol'].fillna('UNKNOWN').astype(str).str.strip().str.upper()
+                gene_sums = genes_norm.map(
+                    pd.Series(y_arr, index=genes_norm.index).groupby(genes_norm).sum()
+                ).to_numpy(dtype=float)
+                gene_counts = genes_norm.map(genes_norm.value_counts()).to_numpy(dtype=float)
+                loo_scores = ((gene_sums - y_arr) + self.smoothing * prior_minus_i) / (
+                    (gene_counts - 1.0) + self.smoothing
+                )
+            feat_df['gene_pathogenicity_propensity'] = loo_scores
+
+        return feat_df.values
 
     def transform(self, X):
         df = X.copy() if isinstance(X, pd.DataFrame) else pd.DataFrame(X)
@@ -227,16 +262,16 @@ class GeneticFeatureExtractor(BaseEstimator, TransformerMixin):
             charge_change = 0
             polarity_change = 0
             
-            if RE_NONSENSE.search(name) or 'Ter' in name or '*' in name:
+            if RE_NONSENSE.search(name):
                 consequence_nonsense = 1
                 grantham_dist = 150.0
-            elif RE_FRAMESHIFT.search(name) or 'fs' in name:
+            elif RE_FRAMESHIFT.search(name):
                 consequence_frameshift = 1
                 grantham_dist = 120.0
             elif RE_SPLICE.search(name):
                 consequence_splice = 1
                 grantham_dist = 110.0
-            elif RE_SYNONYMOUS.search(name) or '=' in name:
+            elif RE_SYNONYMOUS.search(name):
                 consequence_synonymous = 1
                 grantham_dist = 0.0
             else:

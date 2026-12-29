@@ -1,7 +1,8 @@
 # Mutation Impact AI
 ### AI-Based Prediction of Functional Impact of SNPs and Genetic Mutations
 
-[![Python](https://img.shields.io/badge/Python-3.14%20%7C%203.11+-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![scikit-learn](https://img.shields.io/badge/scikit--learn-1.8.0-F7931E?style=flat-square&logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-18.3-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.4-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -60,8 +61,29 @@ All models were evaluated on an identical, strictly held-out test split of **4,0
 | **K-Nearest Neighbors** | 0.8991 ± 0.007 | 89.70% | 88.17% | 91.70% | 87.70% | 0.8990 | 0.9550 |
 | **Logistic Regression** | 0.9062 ± 0.005 | 89.12% | 87.60% | 91.15% | 87.10% | 0.8934 | 0.9594 |
 
-### Why Random Forest Was Selected
-In clinical genetics, minimizing **False Negatives** (misclassifying a pathogenic mutation as benign) is critical to prevent diagnostic errors. Random Forest achieved the highest **Pathogenic Recall (92.55%)**, detecting 1,851 of 2,000 pathogenic mutations in the test set while maintaining strong overall accuracy (90.48%) and an ROC-AUC of 0.9705.
+### Why Random Forest Was Selected (v1 Default)
+The default backend artifact (`ml/saved_models/`) remains **v1** (`Random Forest`, pinned to `scikit-learn==1.8.0` for compatibility). You can switch to the experimental Phase 1.1 artifact (`v2_1_generalized`) without editing code by setting:
+
+```powershell
+$env:MODEL_VERSION_DIR="ml/saved_models/v2_1_generalized"
+```
+
+### Phase 1.1 (`v2_1_generalized`) — Strict Leave-One-Out Encoding & Generalization
+Phase 1.1 uses strict leave-one-out gene propensity encoding (including a leave-one-out global prior) inside `sklearn.pipeline.Pipeline` with CV-only model selection (`0.4*cv_f1 + 0.3*cv_recall + 0.3*cv_roc_auc`). Random-split performance must **not** be treated as evidence of unseen-gene generalization.
+
+| Model | Random Test F1 | Random ROC-AUC | Gene-Grouped Test F1 (0 Overlap) | Gene-Grouped ROC-AUC |
+| :--- | :---: | :---: | :---: | :---: |
+| **Random Forest (Random CV Winner)** | **0.9121** | **0.9718** | 0.6530 | 0.8971 |
+| **K-Nearest Neighbors (Grouped CV Winner)** | 0.8984 | 0.9604 | **0.8220** | **0.8887** |
+| **Logistic Regression** | 0.8967 | 0.9635 | **0.8235** | 0.8836 |
+| **Decision Tree** | 0.8881 | 0.9084 | 0.5296 | 0.6683 |
+| **HistGradientBoosting** | 0.8726 | 0.9541 | 0.5380 | 0.8877 |
+
+### Diagnostics, Calibration & Explainability Caveats
+- **Research use only:** This project does **not** claim clinical validity and must not be used for medical diagnoses or clinical decision-making.
+- **Uncalibrated probabilities:** Model `predict_proba()` outputs are **uncalibrated**. Phase 1.2 held-out diagnostics (no calibrator fitted on test data): Random-split RF `Brier=0.0654 / ECE=0.0231`; Gene-grouped RF `Brier=0.1717 / ECE=0.1744`; Gene-grouped LR `Brier=0.1356 / ECE=0.0489`; Gene-grouped KNN `Brier=0.1346 / ECE=0.0405`.
+- **Explainability:** Phase 1.1 provides **global, post-hoc permutation importance** on original input features only (`Name` and `GeneSymbol` dominate on random test; `Name` dominates on unseen genes). No SHAP or local per-variant explanations are implemented.
+- **Automated tests:** 22 pytest checks cover ML integrity, strict LOO encoding, joblib serialization parity, pipeline inference, and FastAPI endpoints (`tests/test_ml_integrity.py`, `tests/test_ml_pipeline.py`, `backend/tests/test_api.py`).
 
 ---
 

@@ -1,141 +1,253 @@
 import React from 'react';
-import { BookOpen, ShieldAlert, Cpu, Dna, Code } from 'lucide-react';
+import { ShieldAlert, ExternalLink, ArrowRight } from 'lucide-react';
+
+const PIPELINE_STEPS = [
+  {
+    step: '01',
+    title: 'Dataset Acquisition',
+    desc: 'Public human genetic variant records are extracted from NCBI ClinVar (GRCh38 assembly) and deduplicated by genomic coordinate key.',
+  },
+  {
+    step: '02',
+    title: 'Cleaning & Preprocessing',
+    desc: 'Conflicting classifications, VUS, and unannotated rows are excluded. Remaining labels are mapped to Benign (0) and Pathogenic (1).',
+  },
+  {
+    step: '03',
+    title: 'Feature Extraction',
+    desc: 'Up to 29 computational features are derived from coordinates, alleles, nucleotide chemistry, HGVS consequence notation, and training-fold gene propensity.',
+  },
+  {
+    step: '04',
+    title: 'Model Training',
+    desc: 'Candidate scikit-learn classifiers (Random Forest, HistGradientBoosting, Logistic Regression, Decision Tree, KNN) are fitted strictly on training folds.',
+  },
+  {
+    step: '05',
+    title: 'Evaluation & Comparison',
+    desc: 'Selection uses cross-validation only. Random stratified splits and gene-grouped splits (0 gene overlap) are evaluated separately.',
+  },
+  {
+    step: '06',
+    title: 'Variant Exploration',
+    desc: 'The FastAPI service serves predictions, extracted features, model status, calibration notices, and optional Ensembl annotations.',
+  },
+];
+
+const FEATURE_GROUPS = [
+  {
+    title: 'Variant-Level Information',
+    desc: 'Chromosome index, normalized and log-scaled position, allele lengths, length delta, and indel framing indicators.',
+  },
+  {
+    title: 'Nucleotide Chemistry',
+    desc: 'Transition vs. transversion classification, CpG deamination indicator (C>T / G>A), and single-nucleotide substitution flags.',
+  },
+  {
+    title: 'Molecular Consequence',
+    desc: 'HGVS-parsed consequence flags (nonsense, frameshift, splice, synonymous, missense), Grantham physicochemical distance, charge, and polarity change.',
+  },
+  {
+    title: 'Gene-Level Context',
+    desc: 'Smoothed empirical Bayes gene pathogenicity propensity fitted on training folds only. Present in v1/v2.1; excluded in the v2.2 variant-focused experiment.',
+  },
+];
 
 export const AboutPage: React.FC = () => {
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8 space-y-10">
-      {/* Header */}
-      <div>
-        <div className="flex items-center space-x-2 text-xs text-slate-500 mb-1">
-          <span>Documentation</span>
-          <span>•</span>
-          <span className="text-slate-800 font-medium">Research Background &amp; Architecture</span>
-        </div>
-        <h2 className="text-2xl font-bold text-slate-900 tracking-tight">About Mutation Impact AI</h2>
-        <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-          An autonomous, full-stack computational genomics platform engineered for predicting the deleterious functional impact of human genetic variants and SNPs.
+    <div className="max-w-7xl mx-auto px-5 sm:px-8 py-10 space-y-14">
+      {/* Page Introduction */}
+      <div className="border-b border-line pb-8 space-y-3 max-w-3xl">
+        <p className="font-mono text-xs text-teal font-medium">About &amp; Methodology</p>
+        <h1 className="font-serif text-3xl sm:text-4xl font-medium text-ink leading-tight">
+          Understanding genetic variation through machine learning.
+        </h1>
+        <p className="text-sm sm:text-base text-ink-muted leading-relaxed">
+          An educational research environment exploring how computational features and machine
+          learning can help investigate genetic variant classification. It is not a clinical
+          diagnostic system.
         </p>
       </div>
 
-      {/* Problem Statement & Mission */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs space-y-4">
-        <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
-          <Dna className="w-4 h-4 text-scientific-700" />
-          <span>The Clinical Genomics Challenge</span>
-        </h3>
-        <p className="text-xs text-slate-700 leading-relaxed">
-          High-throughput next-generation sequencing (NGS) routinely identifies millions of genomic variants in individual patients. However, the vast majority of identified variants are novel or lack functional characterization, creating a massive clinical bottleneck known as <strong>Variants of Uncertain Significance (VUS)</strong>. Distinguishing truly disease-causing (pathogenic) mutations from neutral, benign polymorphisms is essential for rare disease diagnosis, cancer predisposition screening, and precision medicine.
-        </p>
-        <p className="text-xs text-slate-700 leading-relaxed">
-          <strong>Mutation Impact AI</strong> solves this challenge by implementing an end-to-end machine learning system trained on authentic, peer-reviewed clinical interpretations from NCBI ClinVar. Rather than relying on superficial sequence matching, the system extracts 29 biologically motivated features encompassing physicochemical amino acid divergence (Grantham score), codon disruption mechanics, Loss-of-Function consequences, and gene-level selective constraint.
-        </p>
+      {/* What is Mutation Impact AI? */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="lg:col-span-4">
+          <h2 className="font-serif text-2xl text-ink">What is Mutation Impact AI?</h2>
+        </div>
+        <div className="lg:col-span-8 space-y-4 text-sm text-ink-muted leading-relaxed">
+          <p>
+            DNA sequencing routinely uncovers thousands of genetic variants—differences in
+            nucleotide sequence relative to a reference genome such as GRCh38. Distinguishing
+            variants that are neutral from those that may disrupt protein function is a central
+            computational biology challenge.
+          </p>
+          <p>
+            Mutation Impact AI lets students, learners, and researchers inspect how sequence-level
+            and HGVS-derived computational features relate to historical ClinVar labels using
+            transparent scikit-learn pipelines. Emphasis is placed on honest evaluation, leakage
+            prevention, and clearly communicating what model scores can—and cannot—tell us.
+          </p>
+        </div>
       </section>
 
-      {/* Methodology & Biological Features */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs space-y-6">
-        <div>
-          <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
-            <Cpu className="w-4 h-4 text-scientific-700" />
-            <span>Biologically Motivated Feature Engineering</span>
-          </h3>
-          <p className="text-xs text-slate-500 mt-1">
-            Features are derived directly from the variant&apos;s genomic coordinates, nucleotide swap, and HGVS nomenclature without target data leakage:
+      {/* Methodology & ML Pipeline */}
+      <section className="border-t border-line pt-10 space-y-6">
+        <div className="space-y-1 max-w-2xl">
+          <h2 className="font-serif text-2xl text-ink">Methodology &amp; ML Pipeline</h2>
+          <p className="text-xs text-ink-muted">
+            End-to-end research workflow from raw public ClinVar records to interactive exploration.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-          <div className="border border-slate-200 rounded-lg p-4 space-y-2 bg-slate-50/50">
-            <h4 className="font-bold text-slate-900">1. Grantham Physicochemical Distance Matrix</h4>
-            <p className="text-slate-600 leading-relaxed text-[11px]">
-              Quantifies the chemical divergence between reference and mutant amino acid residues based on atomic composition, polarity, and molecular volume (Grantham R., Science 1974). Radical substitutions (distance &gt; 100, such as Cys to Trp or Arg to Leu) destabilize protein tertiary folding.
-            </p>
-          </div>
-
-          <div className="border border-slate-200 rounded-lg p-4 space-y-2 bg-slate-50/50">
-            <h4 className="font-bold text-slate-900">2. Loss-of-Function (LoF) Consequence Extraction</h4>
-            <p className="text-slate-600 leading-relaxed text-[11px]">
-              Systematically detects premature termination codons (nonsense / stop-gain), reading frame alterations (frameshifting indels), and canonical splice donor/acceptor site disruptions (+/- 1-2 bp from exon-intron junctions) aligning with ACMG/AMP PVS1 strong pathogenic criteria.
-            </p>
-          </div>
-
-          <div className="border border-slate-200 rounded-lg p-4 space-y-2 bg-slate-50/50">
-            <h4 className="font-bold text-slate-900">3. Mutational Chemistry &amp; CpG Deamination</h4>
-            <p className="text-slate-600 leading-relaxed text-[11px]">
-              Differentiates purine-to-purine and pyrimidine-to-pyrimidine transitions from transversions, specifically identifying CpG island methylation-mediated spontaneous deamination hotspots (C&gt;T and G&gt;A).
-            </p>
-          </div>
-
-          <div className="border border-slate-200 rounded-lg p-4 space-y-2 bg-slate-50/50">
-            <h4 className="font-bold text-slate-900">4. Empirical Bayes Gene Pathogenicity Prior</h4>
-            <p className="text-slate-600 leading-relaxed text-[11px]">
-              Computes a smoothed posterior pathogenicity propensity score per gene, accounting for biological intolerance to variation in critical tumor suppressors (TP53, BRCA1, LDLR) versus neutral structural proteins, fitted strictly on training data folds.
-            </p>
-          </div>
-        </div>
+        <ol className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-6">
+          {PIPELINE_STEPS.map((item) => (
+            <li key={item.step} className="border-t-2 border-teal/40 pt-3 space-y-1.5">
+              <div className="font-mono text-xs text-teal font-semibold">{item.step}</div>
+              <h3 className="text-sm font-semibold text-ink">{item.title}</h3>
+              <p className="text-xs text-ink-muted leading-relaxed">{item.desc}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
-      {/* Technology Stack Grid */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs space-y-4">
-        <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
-          <Code className="w-4 h-4 text-scientific-700" />
-          <span>Technology Stack</span>
-        </h3>
+      {/* Research Integrity & Model Evaluation */}
+      <section className="bg-white border border-line rounded-xl p-6 sm:p-8 space-y-6">
+        <div className="space-y-1 max-w-3xl">
+          <h2 className="font-serif text-2xl text-ink">Research Integrity &amp; Model Versions</h2>
+          <p className="text-xs text-ink-muted leading-relaxed">
+            The repository preserves separate versioned artifacts to keep experiments transparent
+            and reproducible without silently altering the active backend default.
+          </p>
+        </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-          <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
-            <span className="text-[10px] text-slate-400 block uppercase font-mono">Machine Learning</span>
-            <span className="font-bold text-slate-900">Scikit-learn</span>
-            <p className="text-[11px] text-slate-500 mt-0.5">Random Forest, NumPy, Pandas, Joblib</p>
+        <div className="divide-y divide-line border-t border-b border-line text-xs">
+          <div className="py-4 grid grid-cols-1 md:grid-cols-12 gap-2">
+            <div className="md:col-span-3 font-mono font-semibold text-ink">v1 (Production Default)</div>
+            <div className="md:col-span-9 text-ink-muted leading-relaxed">
+              Active default backend artifact (<code className="font-mono bg-canvas px-1 rounded">ml/saved_models/</code>). Random Forest classifier trained with 29 features on the ClinVar GRCh38 extract.
+            </div>
           </div>
-          <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
-            <span className="text-[10px] text-slate-400 block uppercase font-mono">Backend API</span>
-            <span className="font-bold text-slate-900">FastAPI</span>
-            <p className="text-[11px] text-slate-500 mt-0.5">Pydantic v2, Uvicorn, Python 3.14</p>
+          <div className="py-4 grid grid-cols-1 md:grid-cols-12 gap-2">
+            <div className="md:col-span-3 font-mono font-semibold text-teal">v2.1 (Strict LOO)</div>
+            <div className="md:col-span-9 text-ink-muted leading-relaxed">
+              Experimental pipeline exploring strict leave-one-out gene propensity encoding (including a leave-one-out global prior) inside <code className="font-mono bg-canvas px-1 rounded">sklearn.pipeline.Pipeline</code> with CV-only selection.
+            </div>
           </div>
-          <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
-            <span className="text-[10px] text-slate-400 block uppercase font-mono">Frontend Interface</span>
-            <span className="font-bold text-slate-900">React &amp; TypeScript</span>
-            <p className="text-[11px] text-slate-500 mt-0.5">Vite, Lucide-React</p>
-          </div>
-          <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
-            <span className="text-[10px] text-slate-400 block uppercase font-mono">Design System</span>
-            <span className="font-bold text-slate-900">Tailwind CSS</span>
-            <p className="text-[11px] text-slate-500 mt-0.5">Biotechnology palette, Inter &amp; JetBrains Mono</p>
+          <div className="py-4 grid grid-cols-1 md:grid-cols-12 gap-2">
+            <div className="md:col-span-3 font-mono font-semibold text-teal">v2.2 (Variant-Focused)</div>
+            <div className="md:col-span-9 text-ink-muted leading-relaxed">
+              Experimental 28-feature configuration excluding <code className="font-mono bg-canvas px-1 rounded">gene_pathogenicity_propensity</code>. Showed stronger unseen-gene performance than v2.1 across repeated grouped-split evaluations (0 gene overlap), though repeated grouped splits are <strong>not</strong> external validation.
+            </div>
           </div>
         </div>
-      </section>
 
-      {/* Ethical Boundaries & Scientific Disclaimer */}
-      <section className="bg-amber-50/70 border border-amber-200 rounded-xl p-6 space-y-3 text-amber-900">
-        <div className="flex items-center space-x-2 font-bold text-sm">
-          <ShieldAlert className="w-5 h-5 text-amber-700" />
-          <span>Ethical Boundaries &amp; Regulatory Guidance</span>
-        </div>
-        <p className="text-xs leading-relaxed">
-          <strong>This application provides research-oriented machine learning predictions based on its training data. Predictions are not medical diagnoses and should not be used for clinical decision-making.</strong>
-        </p>
-        <p className="text-xs leading-relaxed text-amber-800">
-          In clinical diagnostic environments (e.g. CLIA/CAP accredited laboratories), genetic variant interpretations must conform to ACMG/AMP consensus guidelines, combining clinical family history, population allele frequencies (gnomAD), segregation studies, functional cell assays, and multi-disciplinary molecular tumor board review.
+        <p className="text-[11px] text-ink-muted leading-relaxed">
+          All model probability scores are uncalibrated outputs and must not be interpreted as
+          clinical probabilities. Evaluation on available ClinVar records does not guarantee
+          performance on unseen genes, novel variants, or clinical populations.
         </p>
       </section>
 
-      {/* Key Academic Citations */}
-      <section className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs space-y-3 text-xs">
-        <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
-          <BookOpen className="w-4 h-4 text-scientific-700" />
-          <span>Key Scientific Citations</span>
-        </h3>
-        <ul className="space-y-2 text-slate-600">
-          <li>
-            1. <strong>Landrum MJ, et al.</strong> (2020). ClinVar: improving access to variant interpretations and supporting evidence. <em>Nucleic Acids Research</em>, 48(D1):D835-D844.
-          </li>
-          <li>
-            2. <strong>Richards S, et al.</strong> (2015). Standards and guidelines for the interpretation of sequence variants: a joint consensus recommendation of the ACMG and AMP. <em>Genetics in Medicine</em>, 17(5):405-424.
-          </li>
-          <li>
-            3. <strong>Grantham R.</strong> (1974). Amino acid difference formula to help explain protein evolution. <em>Science</em>, 185(4154):862-864.
-          </li>
+      {/* Computational Features */}
+      <section className="space-y-5">
+        <div className="space-y-1">
+          <h2 className="font-serif text-2xl text-ink">Computational Feature Groups</h2>
+          <p className="text-xs text-ink-muted">
+            Not every model version uses every group—for example, v2.2 excludes gene-level context.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {FEATURE_GROUPS.map((g) => (
+            <div key={g.title} className="bg-white border border-line rounded-xl p-5 space-y-1.5">
+              <h3 className="text-sm font-semibold text-ink">{g.title}</h3>
+              <p className="text-xs text-ink-muted leading-relaxed">{g.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Responsible Use & Limitations */}
+      <section className="bg-coral-soft border border-coral/30 rounded-xl p-6 space-y-3 text-xs text-ink">
+        <div className="flex items-center gap-2 font-semibold text-coral-dark">
+          <ShieldAlert className="w-4 h-4" />
+          <span>Responsible Use &amp; Limitations</span>
+        </div>
+        <ul className="list-disc list-inside space-y-1.5 text-ink-muted leading-relaxed">
+          <li>For research and educational exploration only—not for diagnosis, treatment, or clinical decision-making.</li>
+          <li>Predictions must not replace expert clinical or genetic interpretation.</li>
+          <li>Dataset composition and ClinVar submission bias can affect learned patterns.</li>
+          <li>Model performance may differ on unseen genes, rare variants, and external cohorts.</li>
+          <li>Probability scores are uncalibrated and are not clinical probabilities.</li>
+          <li>Repeated gene-grouped evaluation does not constitute external clinical validation.</li>
         </ul>
+      </section>
+
+      {/* References & Technical Stack */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 border-t border-line pt-10">
+        <div className="lg:col-span-7 space-y-4">
+          <h2 className="font-serif text-2xl text-ink">References &amp; Resources</h2>
+          <ul className="space-y-2.5 text-xs text-ink-muted leading-relaxed">
+            <li>
+              <strong className="text-ink">Landrum MJ, et al. (2020).</strong> ClinVar: improving access to variant interpretations and supporting evidence. <em>Nucleic Acids Research</em>, 48(D1):D835–D844.
+            </li>
+            <li>
+              <strong className="text-ink">Richards S, et al. (2015).</strong> Standards and guidelines for the interpretation of sequence variants: a joint consensus recommendation of the ACMG and AMP. <em>Genetics in Medicine</em>, 17(5):405–424.
+            </li>
+            <li>
+              <strong className="text-ink">Grantham R. (1974).</strong> Amino acid difference formula to help explain protein evolution. <em>Science</em>, 185(4154):862–864.
+            </li>
+          </ul>
+          <div className="flex flex-wrap gap-4 pt-2 text-xs font-medium">
+            <a
+              href="https://www.ncbi.nlm.nih.gov/clinvar/"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-teal hover:underline"
+            >
+              NCBI ClinVar Repository <ExternalLink className="w-3 h-3" />
+            </a>
+            <a
+              href="https://www.ensembl.org/"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-teal hover:underline"
+            >
+              Ensembl Genome Browser <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
+        </div>
+
+        <div className="lg:col-span-5 bg-white border border-line rounded-xl p-5 space-y-3 text-xs">
+          <h3 className="font-mono text-[11px] uppercase tracking-wider text-teal font-semibold">
+            Verified Stack
+          </h3>
+          <dl className="divide-y divide-line">
+            <div className="py-2 flex justify-between gap-2">
+              <dt className="text-ink-muted">Runtime</dt>
+              <dd className="font-mono text-ink">Python 3.12</dd>
+            </div>
+            <div className="py-2 flex justify-between gap-2">
+              <dt className="text-ink-muted">ML Library</dt>
+              <dd className="font-mono text-ink">scikit-learn 1.8.0</dd>
+            </div>
+            <div className="py-2 flex justify-between gap-2">
+              <dt className="text-ink-muted">API Service</dt>
+              <dd className="font-mono text-ink">FastAPI + Pydantic v2</dd>
+            </div>
+            <div className="py-2 flex justify-between gap-2">
+              <dt className="text-ink-muted">Interface</dt>
+              <dd className="font-mono text-ink">React 18 · TypeScript · Tailwind</dd>
+            </div>
+          </dl>
+          <a
+            href="#predict"
+            className="inline-flex items-center gap-1.5 text-teal font-semibold pt-1 hover:underline"
+          >
+            <span>Try Variant Analysis</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </a>
+        </div>
       </section>
     </div>
   );

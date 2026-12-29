@@ -6,7 +6,6 @@ import {
   ShieldAlert,
   CheckCircle2,
   AlertTriangle,
-  ChevronRight,
   BookOpen
 } from 'lucide-react';
 import { VariantInput, PredictionResponse } from '../types';
@@ -40,8 +39,8 @@ export const PredictPage: React.FC<PredictPageProps> = ({ initialVariant }) => {
 
   const presetExamples: { name: string; tag: string; variant: VariantInput }[] = [
     {
-      name: 'TP53 Hotspot (p.Arg282Trp)',
-      tag: 'Pathogenic Missense',
+      name: 'TP53 p.Arg282Trp',
+      tag: 'Missense',
       variant: {
         chromosome: '17',
         position: 7673802,
@@ -53,8 +52,8 @@ export const PredictPage: React.FC<PredictPageProps> = ({ initialVariant }) => {
       }
     },
     {
-      name: 'CFTR Synonymous (p.Glu528=)',
-      tag: 'Benign Silent',
+      name: 'CFTR p.Glu528=',
+      tag: 'Synonymous',
       variant: {
         chromosome: '7',
         position: 117175400,
@@ -66,8 +65,8 @@ export const PredictPage: React.FC<PredictPageProps> = ({ initialVariant }) => {
       }
     },
     {
-      name: 'BRCA1 Stop Gain (p.Gln232Ter)',
-      tag: 'Pathogenic LoF',
+      name: 'BRCA1 p.Gln232Ter',
+      tag: 'Nonsense',
       variant: {
         chromosome: '17',
         position: 43094692,
@@ -79,8 +78,8 @@ export const PredictPage: React.FC<PredictPageProps> = ({ initialVariant }) => {
       }
     },
     {
-      name: 'LDLR Familial Hypercholesterolemia',
-      tag: 'Pathogenic Missense',
+      name: 'LDLR p.Cys221Tyr',
+      tag: 'Missense',
       variant: {
         chromosome: '19',
         position: 11100236,
@@ -132,39 +131,40 @@ export const PredictPage: React.FC<PredictPageProps> = ({ initialVariant }) => {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8 space-y-8">
-      {/* Page Title Header */}
-      <div>
-        <div className="flex items-center space-x-2 text-xs text-slate-500 mb-1">
-          <span>Inference Console</span>
-          <ChevronRight className="w-3.5 h-3.5" />
-          <span className="text-slate-800 font-medium">Variant Classification</span>
-        </div>
-        <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Variant Impact Analysis</h2>
-        <p className="text-xs text-slate-500 mt-1">
-          Submit genetic coordinates and allelic changes in GRCh38 assembly to compute clinical consequence probability.
+    <div className="max-w-7xl mx-auto px-5 sm:px-8 py-10 space-y-8">
+      {/* Page Introduction */}
+      <div className="border-b border-line pb-6 space-y-2 max-w-3xl">
+        <p className="font-mono text-xs text-teal font-medium">Variant Analysis Workspace</p>
+        <h1 className="font-serif text-3xl sm:text-4xl font-medium text-ink">
+          Explore a genetic variant.
+        </h1>
+        <p className="text-sm text-ink-muted leading-relaxed">
+          Examine genetic variant characteristics using a machine-learning research model and
+          explore the computational features behind its classification.
         </p>
       </div>
 
-      {/* Preset Pickers */}
-      <div className="bg-slate-50/70 border border-slate-200 rounded-lg p-3.5 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
-        <div className="flex items-center space-x-2 text-xs font-semibold text-slate-700">
-          <BookOpen className="w-4 h-4 text-scientific-700" />
-          <span>Load Benchmarked Clinical Case:</span>
+      {/* Preset Examples */}
+      <div className="bg-mist/60 border border-line rounded-xl p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+          <BookOpen className="w-4 h-4 text-teal flex-shrink-0" />
+          <span>Load Example Variant:</span>
         </div>
         <div className="flex flex-wrap gap-2">
           {presetExamples.map((ex, i) => (
             <button
               key={i}
+              type="button"
+              disabled={loading}
               onClick={() => {
                 setFormData(ex.variant);
                 handleExecutePrediction(ex.variant);
               }}
-              className="text-xs bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 font-medium px-2.5 py-1.5 rounded transition-colors shadow-2xs flex items-center space-x-1.5"
+              className="text-xs bg-white hover:border-teal border border-line text-ink font-medium px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 disabled:opacity-50"
             >
-              <span>{ex.name}</span>
-              <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono ${
-                ex.tag.includes('Benign') ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+              <span className="font-mono">{ex.name}</span>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
+                ex.tag === 'Synonymous' ? 'bg-mist text-teal' : 'bg-coral-soft text-coral-dark'
               }`}>
                 {ex.tag}
               </span>
@@ -174,11 +174,11 @@ export const PredictPage: React.FC<PredictPageProps> = ({ initialVariant }) => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Form Column (5 Cols) */}
-        <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-6 shadow-xs space-y-5">
-          <div className="border-b border-slate-100 pb-3">
-            <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Genetic Variant Input</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Reference Assembly: GRCh38 / hg38</p>
+        {/* Left Form Column */}
+        <div className="lg:col-span-5 bg-white border border-line rounded-xl p-6 space-y-5">
+          <div className="border-b border-line pb-3">
+            <h2 className="text-sm font-semibold text-ink">Variant Input</h2>
+            <p className="text-xs text-ink-muted mt-0.5 font-mono">Assembly: GRCh38 / hg38</p>
           </div>
 
           <form
@@ -186,139 +186,143 @@ export const PredictPage: React.FC<PredictPageProps> = ({ initialVariant }) => {
               e.preventDefault();
               handleExecutePrediction();
             }}
-            className="space-y-4"
+            className="space-y-5"
           >
-            {/* Chromosome & Position */}
-            <div className="grid grid-cols-2 gap-3">
+            {/* Group 1: Variant Information */}
+            <fieldset className="space-y-3">
+              <legend className="text-[11px] font-mono uppercase tracking-wider text-teal font-medium mb-1">
+                Variant Information
+              </legend>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-ink mb-1">
+                    Chromosome <span className="text-coral-dark">*</span>
+                  </label>
+                  <select
+                    value={formData.chromosome}
+                    onChange={(e) => handleInputChange('chromosome', e.target.value)}
+                    className="w-full text-xs font-mono bg-white border border-line rounded-lg px-3 py-2 text-ink"
+                  >
+                    {chromosomes.map(c => (
+                      <option key={c} value={c}>chr{c}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-ink mb-1">
+                    Position (bp) <span className="text-coral-dark">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    required
+                    value={formData.position}
+                    onChange={(e) => handleInputChange('position', parseInt(e.target.value, 10) || 1)}
+                    className="w-full text-xs font-mono bg-white border border-line rounded-lg px-3 py-2 text-ink"
+                    placeholder="7673802"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-ink mb-1">
+                    Reference Allele <span className="text-coral-dark">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.reference_allele}
+                    onChange={(e) => handleInputChange('reference_allele', e.target.value.toUpperCase())}
+                    className="w-full text-xs font-mono bg-white border border-line rounded-lg px-3 py-2 text-ink uppercase"
+                    placeholder="C"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-ink mb-1">
+                    Alternate Allele <span className="text-coral-dark">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.alternate_allele}
+                    onChange={(e) => handleInputChange('alternate_allele', e.target.value.toUpperCase())}
+                    className="w-full text-xs font-mono bg-white border border-line rounded-lg px-3 py-2 text-ink uppercase"
+                    placeholder="T"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Chromosome <span className="text-rose-500">*</span>
+                <label className="block text-xs font-medium text-ink mb-1">
+                  Variant Type
                 </label>
                 <select
-                  value={formData.chromosome}
-                  onChange={(e) => handleInputChange('chromosome', e.target.value)}
-                  className="w-full text-xs font-mono bg-white border border-slate-300 rounded-md px-3 py-2 text-slate-900 focus:border-scientific-600"
+                  value={formData.variant_type}
+                  onChange={(e) => handleInputChange('variant_type', e.target.value)}
+                  className="w-full text-xs bg-white border border-line rounded-lg px-3 py-2 text-ink"
                 >
-                  {chromosomes.map(c => (
-                    <option key={c} value={c}>chr{c}</option>
-                  ))}
+                  <option value="single nucleotide variant">Single Nucleotide Variant (SNV / SNP)</option>
+                  <option value="deletion">Deletion</option>
+                  <option value="insertion">Insertion</option>
+                  <option value="indel">Indel</option>
                 </select>
-                <span className="text-[10px] text-slate-400 mt-0.5 block">Autosomes 1-22, X, Y, MT</span>
               </div>
+            </fieldset>
 
+            {/* Group 2: Gene & Sequence Context */}
+            <fieldset className="space-y-3 border-t border-line pt-4">
+              <legend className="text-[11px] font-mono uppercase tracking-wider text-teal font-medium mb-1">
+                Gene Information
+              </legend>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Genomic Position <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="number"
-                  required
-                  min={1}
-                  value={formData.position}
-                  onChange={(e) => handleInputChange('position', parseInt(e.target.value) || 1)}
-                  className="w-full text-xs font-mono bg-white border border-slate-300 rounded-md px-3 py-2 text-slate-900 focus:border-scientific-600"
-                  placeholder="e.g. 7673802"
-                />
-                <span className="text-[10px] text-slate-400 mt-0.5 block">1-based GRCh38 base position</span>
-              </div>
-            </div>
-
-            {/* Reference & Alternate Alleles */}
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Reference Allele <span className="text-rose-500">*</span>
+                <label className="block text-xs font-medium text-ink mb-1">
+                  Gene Symbol <span className="text-ink-muted font-normal">(HGNC, optional)</span>
                 </label>
                 <input
                   type="text"
-                  required
-                  value={formData.reference_allele}
-                  onChange={(e) => handleInputChange('reference_allele', e.target.value.toUpperCase())}
-                  className="w-full text-xs font-mono bg-white border border-slate-300 rounded-md px-3 py-2 text-slate-900 focus:border-scientific-600 font-bold"
-                  placeholder="e.g. C"
+                  value={formData.gene_symbol}
+                  onChange={(e) => handleInputChange('gene_symbol', e.target.value.toUpperCase())}
+                  className="w-full text-xs font-mono bg-white border border-line rounded-lg px-3 py-2 text-ink uppercase"
+                  placeholder="TP53"
                 />
-                <span className="text-[10px] text-slate-400 mt-0.5 block">Wild-type base (A, C, G, T)</span>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Alternate Allele <span className="text-rose-500">*</span>
+                <label className="block text-xs font-medium text-ink mb-1">
+                  HGVS Nomenclature <span className="text-ink-muted font-normal">(optional)</span>
                 </label>
                 <input
                   type="text"
-                  required
-                  value={formData.alternate_allele}
-                  onChange={(e) => handleInputChange('alternate_allele', e.target.value.toUpperCase())}
-                  className="w-full text-xs font-mono bg-white border border-slate-300 rounded-md px-3 py-2 text-slate-900 focus:border-scientific-600 font-bold"
-                  placeholder="e.g. T"
+                  value={formData.hgvs_name || ''}
+                  onChange={(e) => handleInputChange('hgvs_name', e.target.value)}
+                  className="w-full text-xs font-mono bg-white border border-line rounded-lg px-3 py-2 text-ink"
+                  placeholder="NM_000546.5:c.844C>T (p.Arg282Trp)"
                 />
-                <span className="text-[10px] text-slate-400 mt-0.5 block">Mutant base or insertion/deletion</span>
+                <span className="text-[11px] text-ink-muted mt-1 block">
+                  Used to parse amino acid changes and Grantham distance.
+                </span>
               </div>
-            </div>
-
-            {/* Gene Symbol */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                HGNC Gene Symbol <span className="text-slate-400 font-normal">(Optional)</span>
-              </label>
-              <input
-                type="text"
-                value={formData.gene_symbol}
-                onChange={(e) => handleInputChange('gene_symbol', e.target.value.toUpperCase())}
-                className="w-full text-xs font-mono bg-white border border-slate-300 rounded-md px-3 py-2 text-slate-900 focus:border-scientific-600"
-                placeholder="e.g. TP53, BRCA1, CFTR, LDLR"
-              />
-              <span className="text-[10px] text-slate-400 mt-0.5 block">Enables empirical Bayes gene constraint prior lookup</span>
-            </div>
-
-            {/* Variant Type */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Variant Classification Type
-              </label>
-              <select
-                value={formData.variant_type}
-                onChange={(e) => handleInputChange('variant_type', e.target.value)}
-                className="w-full text-xs bg-white border border-slate-300 rounded-md px-3 py-2 text-slate-900 focus:border-scientific-600"
-              >
-                <option value="single nucleotide variant">Single Nucleotide Variant (SNV / SNP)</option>
-                <option value="deletion">Deletion</option>
-                <option value="insertion">Insertion</option>
-                <option value="indel">Indel</option>
-              </select>
-            </div>
-
-            {/* HGVS Nomenclature (Optional) */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                HGVS Nomenclature <span className="text-slate-400 font-normal">(Optional)</span>
-              </label>
-              <input
-                type="text"
-                value={formData.hgvs_name || ''}
-                onChange={(e) => handleInputChange('hgvs_name', e.target.value)}
-                className="w-full text-xs font-mono bg-white border border-slate-300 rounded-md px-3 py-2 text-slate-900 focus:border-scientific-600"
-                placeholder="e.g. NM_000546.5:c.844C>T (p.Arg282Trp)"
-              />
-              <span className="text-[10px] text-slate-400 mt-0.5 block">Extracts codon change, amino acid swap &amp; Grantham score</span>
-            </div>
+            </fieldset>
 
             {/* Actions */}
-            <div className="pt-2 flex items-center space-x-3">
+            <div className="pt-2 flex items-center gap-3">
               <button
                 type="submit"
                 disabled={loading}
-                className="flex-1 inline-flex items-center justify-center space-x-2 bg-scientific-800 hover:bg-scientific-700 text-white font-medium py-2.5 px-4 rounded-lg text-xs transition-colors shadow-sm disabled:opacity-50"
+                className="flex-1 btn-teal gap-2 disabled:opacity-50"
               >
                 {loading ? (
                   <>
-                    <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                    <span>Processing Inference...</span>
+                    <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <span>Running Prediction…</span>
                   </>
                 ) : (
                   <>
                     <Play className="w-3.5 h-3.5 fill-current" />
-                    <span>Run Clinical Prediction</span>
+                    <span>Run Research Prediction</span>
                   </>
                 )}
               </button>
@@ -327,192 +331,210 @@ export const PredictPage: React.FC<PredictPageProps> = ({ initialVariant }) => {
                 type="button"
                 onClick={handleReset}
                 disabled={loading}
-                className="inline-flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 py-2.5 px-3 rounded-lg text-xs transition-colors"
+                className="btn-outline-teal px-3"
                 title="Reset form"
+                aria-label="Reset form"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <RotateCcw className="w-4 h-4" />
               </button>
             </div>
           </form>
         </div>
 
-        {/* Right Prediction Output Column (7 Cols) */}
+        {/* Right Prediction Output Column */}
         <div className="lg:col-span-7 space-y-6">
           {error && (
-            <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 flex items-start space-x-3 text-rose-900 text-xs">
-              <AlertTriangle className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
+            <div className="bg-coral-soft border border-coral/40 rounded-xl p-4 flex items-start gap-3 text-ink text-xs">
+              <AlertTriangle className="w-4 h-4 text-coral-dark flex-shrink-0 mt-0.5" />
               <div>
-                <strong className="font-semibold block mb-0.5">Inference Request Failed</strong>
-                <span>{error}</span>
+                <strong className="font-semibold block mb-0.5">Prediction Request Failed</strong>
+                <span className="break-words">{error}</span>
               </div>
             </div>
           )}
 
           {prediction ? (
-            <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs space-y-6">
-              {/* Prediction Summary Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
+            <div className="bg-white border border-line rounded-xl p-6 space-y-6">
+              {/* Classification Header */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-line gap-3">
                 <div>
-                  <span className="text-[10px] font-semibold tracking-wider uppercase text-slate-400 block mb-1">
-                    Model Classification Result
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-ink-muted block mb-1">
+                    Model Classification
                   </span>
-                  <div className="flex items-center space-x-3">
+                  <div className="flex items-center gap-3 flex-wrap">
                     <span
-                      className={`inline-flex items-center text-base font-bold px-3 py-1 rounded-md border ${
+                      className={`inline-flex items-center text-base font-semibold px-3 py-1 rounded-lg border ${
                         prediction.classification === 'Pathogenic'
-                          ? 'bg-rose-50 text-rose-800 border-rose-200'
-                          : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          ? 'bg-coral-soft text-coral-dark border-coral/40'
+                          : 'bg-mist text-teal border-line'
                       }`}
                     >
                       {prediction.classification === 'Pathogenic' ? (
-                        <AlertTriangle className="w-4 h-4 mr-1.5 text-rose-600" />
+                        <AlertTriangle className="w-4 h-4 mr-1.5" />
                       ) : (
-                        <CheckCircle2 className="w-4 h-4 mr-1.5 text-emerald-600" />
+                        <CheckCircle2 className="w-4 h-4 mr-1.5" />
                       )}
                       {prediction.classification}
                     </span>
-                    <span className="text-xs text-slate-500">
-                      Risk Tier: <strong className="text-slate-800 font-semibold">{prediction.risk_level}</strong>
+                    <span className="text-xs text-ink-muted">
+                      Tier: <strong className="text-ink font-semibold">{prediction.risk_level}</strong>
                     </span>
                   </div>
                 </div>
 
-                <div className="text-right sm:border-l sm:border-slate-100 sm:pl-4">
-                  <span className="text-[10px] text-slate-400 block">Calculated Confidence</span>
-                  <span className="text-lg font-bold font-mono text-slate-900">
+                <div className="text-left sm:text-right sm:border-l sm:border-line sm:pl-4">
+                  <span className="text-[11px] text-ink-muted block">Model Score (Uncalibrated)</span>
+                  <span className="text-2xl font-semibold font-mono text-ink">
                     {(prediction.confidence_score * 100).toFixed(1)}%
                   </span>
                 </div>
               </div>
 
-              {/* Probability Spectrum Gauge */}
-              <div className="space-y-2">
-                <div className="flex justify-between text-xs text-slate-600">
-                  <span>Estimated Class Probability Distribution:</span>
-                  <span className="font-mono text-slate-800 font-medium">
-                    Benign {(prediction.probability_benign * 100).toFixed(1)}% | Pathogenic {(prediction.probability_pathogenic * 100).toFixed(1)}%
+              {/* Model Status, Calibration & Warnings */}
+              <div className="bg-canvas border border-line rounded-lg p-3.5 space-y-2 text-xs text-ink">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold">Model:</span>
+                  <span className="font-mono text-ink-muted">{prediction.model_version}</span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${
+                      prediction.model_status === 'production_default'
+                        ? 'bg-mist text-teal border-line'
+                        : prediction.model_status === 'experimental'
+                        ? 'bg-coral-soft text-coral-dark border-coral/40'
+                        : 'bg-white text-ink-muted border-line'
+                    }`}
+                  >
+                    {prediction.model_status === 'production_default'
+                      ? 'Production Default'
+                      : prediction.model_status === 'experimental'
+                      ? 'Experimental'
+                      : 'Status unavailable'}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full text-[11px] bg-white border border-line text-ink-muted">
+                    {prediction.probability_calibration_status
+                      ? `Calibration: ${prediction.probability_calibration_status}`
+                      : 'Calibration status unavailable'}
                   </span>
                 </div>
-                <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden flex border border-slate-200">
-                  <div
-                    style={{ width: `${prediction.probability_benign * 100}%` }}
-                    className="bg-emerald-500 transition-all duration-500"
-                    title={`Benign: ${(prediction.probability_benign * 100).toFixed(1)}%`}
-                  ></div>
-                  <div
-                    style={{ width: `${prediction.probability_pathogenic * 100}%` }}
-                    className="bg-rose-500 transition-all duration-500"
-                    title={`Pathogenic: ${(prediction.probability_pathogenic * 100).toFixed(1)}%`}
-                  ></div>
-                </div>
-                <p className="text-[11px] text-slate-400 italic">
-                  Note: Probability estimates are generated by Random Forest leaf voting across 150 decision estimators and represent model confidence against ClinVar distributions.
+                {Array.isArray(prediction.warnings) && prediction.warnings.length > 0 && (
+                  <ul className="list-disc list-inside space-y-0.5 text-coral-dark break-words text-[11px]">
+                    {Array.from(new Set(prediction.warnings.filter(Boolean))).map((w, idx) => (
+                      <li key={idx}>{w}</li>
+                    ))}
+                  </ul>
+                )}
+                <p className="text-[11px] text-ink-muted">
+                  Research model output — this result is not a clinical diagnosis or calibrated clinical probability.
                 </p>
               </div>
 
-              {/* Submitted Variant Specification Grid */}
-              <div className="bg-slate-50/80 rounded-lg p-3.5 border border-slate-200">
-                <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2">Variant Coordinates (GRCh38)</h4>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
-                  <div>
-                    <span className="text-slate-400 block text-[10px]">Locus</span>
-                    <span className="text-slate-900 font-medium">chr{prediction.submitted_variant.chromosome}:{prediction.submitted_variant.position.toLocaleString()}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block text-[10px]">Allele Swap</span>
-                    <span className="text-slate-900 font-medium">{prediction.submitted_variant.reference_allele} &gt; {prediction.submitted_variant.alternate_allele}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block text-[10px]">Gene Symbol</span>
-                    <span className="text-slate-900 font-medium">{prediction.submitted_variant.gene_symbol || 'UNKNOWN'}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block text-[10px]">Type</span>
-                    <span className="text-slate-900 font-medium">{prediction.submitted_variant.variant_type}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Biological Features Breakdown */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Extracted Biological Features</h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  <div className="bg-white border border-slate-200 rounded-md p-3">
-                    <span className="text-[10px] text-slate-400 block uppercase">Consequence</span>
-                    <span className="font-semibold text-slate-800">{prediction.biological_features.molecular_consequence}</span>
-                  </div>
-                  <div className="bg-white border border-slate-200 rounded-md p-3">
-                    <span className="text-[10px] text-slate-400 block uppercase">Mutational Mechanism</span>
-                    <span className="font-semibold text-slate-800">{prediction.biological_features.mutation_mechanism}</span>
-                  </div>
-                  <div className="bg-white border border-slate-200 rounded-md p-3">
-                    <span className="text-[10px] text-slate-400 block uppercase">Grantham Physicochemical Distance</span>
-                    <div className="flex items-center space-x-2">
-                      <span className="font-mono font-bold text-slate-900">{prediction.biological_features.grantham_distance.toFixed(0)}</span>
-                      <span className="text-slate-500 text-[11px]">
-                        {prediction.biological_features.grantham_distance > 100
-                          ? '(Radical change)'
-                          : prediction.biological_features.grantham_distance === 0
-                          ? '(Conservative / Silent)'
-                          : '(Moderate)'}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="bg-white border border-slate-200 rounded-md p-3">
-                    <span className="text-[10px] text-slate-400 block uppercase">Gene Constraint Propensity</span>
-                    <div className="flex items-center space-x-2">
-                      <span className="font-mono font-bold text-slate-900">{prediction.biological_features.gene_pathogenicity_propensity.toFixed(3)}</span>
-                      <span className="text-slate-500 text-[11px]">(Empirical Bayes prior)</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Scientific Explanation */}
+              {/* Probability Distribution Bar */}
               <div className="space-y-2">
-                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Interpretation Rationale</h4>
-                <div className="bg-scientific-50/50 border border-scientific-200/70 rounded-lg p-3.5 text-xs text-slate-700 leading-relaxed">
-                  {prediction.explanation}
+                <div className="flex flex-wrap justify-between gap-1 text-xs text-ink-muted">
+                  <span>Estimated Class Score Distribution</span>
+                  <span className="font-mono text-ink font-medium">
+                    Benign {(prediction.probability_benign * 100).toFixed(1)}% · Pathogenic {(prediction.probability_pathogenic * 100).toFixed(1)}%
+                  </span>
+                </div>
+                <div className="w-full bg-mist rounded-full h-2.5 overflow-hidden flex border border-line">
+                  <div
+                    style={{ width: `${prediction.probability_benign * 100}%` }}
+                    className="bg-teal transition-all duration-500"
+                    title={`Benign: ${(prediction.probability_benign * 100).toFixed(1)}%`}
+                  />
+                  <div
+                    style={{ width: `${prediction.probability_pathogenic * 100}%` }}
+                    className="bg-coral transition-all duration-500"
+                    title={`Pathogenic: ${(prediction.probability_pathogenic * 100).toFixed(1)}%`}
+                  />
                 </div>
               </div>
 
-              {/* External Annotation Card */}
-              {prediction.external_annotation && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-slate-900 uppercase tracking-wider">External Gene Annotation</span>
-                    <span className="text-[11px] text-slate-500 font-mono">Source: {prediction.external_annotation.source}</span>
+              {/* Extracted Biological Features */}
+              <div className="space-y-3">
+                <h3 className="text-xs font-mono uppercase tracking-wider text-teal font-medium">
+                  Extracted Computational Features
+                </h3>
+                <dl className="divide-y divide-line border border-line rounded-lg text-xs">
+                  <div className="px-4 py-2.5 flex justify-between gap-4">
+                    <dt className="text-ink-muted">Molecular Consequence</dt>
+                    <dd className="font-medium text-ink text-right">{prediction.biological_features.molecular_consequence}</dd>
                   </div>
-                  <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs space-y-1">
-                    <div className="flex items-center space-x-2">
-                      <strong className="text-slate-900">{prediction.external_annotation.gene_symbol}</strong>
+                  <div className="px-4 py-2.5 flex justify-between gap-4">
+                    <dt className="text-ink-muted">Mutational Mechanism</dt>
+                    <dd className="font-medium text-ink text-right">{prediction.biological_features.mutation_mechanism}</dd>
+                  </div>
+                  <div className="px-4 py-2.5 flex justify-between gap-4">
+                    <dt className="text-ink-muted">Grantham Distance</dt>
+                    <dd className="font-mono font-medium text-ink">
+                      {prediction.biological_features.grantham_distance.toFixed(0)}
+                    </dd>
+                  </div>
+                  <div className="px-4 py-2.5 flex justify-between gap-4">
+                    <dt className="text-ink-muted">Gene Propensity Prior</dt>
+                    <dd className="font-mono font-medium text-ink">
+                      {prediction.biological_features.gene_pathogenicity_propensity.toFixed(3)}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              {/* Explanation */}
+              <div className="space-y-1.5">
+                <h3 className="text-xs font-mono uppercase tracking-wider text-teal font-medium">
+                  Interpretation Notes
+                </h3>
+                <p className="bg-mist/50 border border-line rounded-lg p-3.5 text-xs text-ink leading-relaxed">
+                  {prediction.explanation}
+                </p>
+              </div>
+
+              {/* External Gene Annotation */}
+              {prediction.external_annotation && (
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-mono uppercase tracking-wider text-teal font-medium">
+                      External Gene Annotation
+                    </span>
+                    <span className="font-mono text-[11px] text-ink-muted">
+                      {prediction.external_annotation.source}
+                    </span>
+                  </div>
+                  <div className="bg-canvas border border-line rounded-lg p-3.5 text-xs space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <strong className="text-ink">{prediction.external_annotation.gene_symbol}</strong>
                       {prediction.external_annotation.ensembl_id && (
-                        <span className="text-slate-500 font-mono text-[11px]">({prediction.external_annotation.ensembl_id})</span>
+                        <span className="font-mono text-[11px] text-ink-muted">
+                          {prediction.external_annotation.ensembl_id}
+                        </span>
                       )}
                       {prediction.external_annotation.chromosome_location && (
-                        <span className="text-slate-500 text-[11px]">• Location: {prediction.external_annotation.chromosome_location}</span>
+                        <span className="text-[11px] text-ink-muted">
+                          · {prediction.external_annotation.chromosome_location}
+                        </span>
                       )}
                     </div>
-                    <p className="text-slate-600 leading-relaxed text-[11px]">
+                    <p className="text-ink-muted leading-relaxed text-[11px]">
                       {prediction.external_annotation.gene_description}
                     </p>
                   </div>
                 </div>
               )}
 
-              {/* Scientific Disclaimer */}
-              <div className="border-t border-slate-100 pt-4 flex items-start space-x-2 text-[11px] text-slate-500 italic">
-                <ShieldAlert className="w-3.5 h-3.5 text-amber-600 flex-shrink-0 mt-0.5" />
+              {/* Disclaimer */}
+              <div className="border-t border-line pt-4 flex items-start gap-2 text-[11px] text-ink-muted">
+                <ShieldAlert className="w-3.5 h-3.5 text-coral flex-shrink-0 mt-0.5" />
                 <span>{prediction.scientific_disclaimer}</span>
               </div>
             </div>
           ) : (
-            <div className="bg-white border border-slate-200 border-dashed rounded-xl p-12 text-center text-slate-400 space-y-3">
-              <Dna className="w-10 h-10 mx-auto text-slate-300 stroke-1" />
+            <div className="bg-white border border-line border-dashed rounded-xl p-12 text-center space-y-3">
+              <Dna className="w-10 h-10 mx-auto text-teal/40 stroke-1" />
               <div>
-                <h3 className="text-sm font-semibold text-slate-700">No Variant Analyzed Yet</h3>
-                <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-                  Configure the genetic coordinates on the left or select a benchmarked case from the presets above to view model predictions and molecular features.
+                <h3 className="text-sm font-semibold text-ink">No Variant Analyzed Yet</h3>
+                <p className="text-xs text-ink-muted mt-1 max-w-sm mx-auto">
+                  Enter genomic coordinates on the left or pick an example variant above to run a
+                  research prediction and inspect extracted features.
                 </p>
               </div>
             </div>

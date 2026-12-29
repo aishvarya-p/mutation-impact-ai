@@ -3,9 +3,12 @@ Mutation Impact AI - FastAPI Application Entry Point
 AI-Based Prediction of Functional Impact of SNPs and Genetic Mutations
 """
 
+import logging
 import os
 import sys
 from contextlib import asynccontextmanager
+
+logger = logging.getLogger(__name__)
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -81,7 +84,7 @@ async def health_check():
         service_name=settings.PROJECT_NAME,
         version=settings.VERSION,
         model_loaded=model_manager.is_loaded,
-        selected_model=model_manager.metrics.get("selected_model", "Random Forest")
+        selected_model=model_manager.metrics.get("selected_model", "Random Forest") if model_manager.is_loaded else None
     )
 
 # 3. Required Prediction Endpoint: POST /predict
@@ -93,8 +96,9 @@ async def predict_variant_root(variant: VariantInput):
     """
     try:
         return await predict_variant_impact(variant)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Inference execution error: {str(e)}")
+    except Exception:
+        logger.exception("Unhandled error during prediction inference.")
+        raise HTTPException(status_code=500, detail="Internal inference error. Please try again later.")
 
 # Mount structured /api router
 app.include_router(api_router, prefix=settings.API_PREFIX)

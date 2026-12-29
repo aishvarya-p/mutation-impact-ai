@@ -40,6 +40,18 @@ data/raw/*
 !data/raw/download_metadata.json
 !data/raw/clinvar_sample.tsv
 
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Experimental ML artifact directories (keep locally; do not delete)
+ml/saved_models/v2_leakfree/
+ml/saved_models/v2_1_generalized/
+ml/saved_models/v2_1_diagnostics/
+ml/saved_models/v2_2_variant_focused/
+ml/saved_models/v2_2_phase1_3_audit/
+
 # OS
 .DS_Store
 Thumbs.db

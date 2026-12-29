@@ -4,16 +4,18 @@ Mutation Impact AI - Backend
 """
 
 from typing import Optional, List, Dict, Any
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 class VariantInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     chromosome: str = Field(..., description="Chromosome identifier (1-22, X, Y, MT)", examples=["17", "chr17"])
-    position: int = Field(..., description="Genomic start coordinate (GRCh38)", gt=0, examples=[7673802])
-    reference_allele: str = Field(..., description="Reference nucleotide sequence", min_length=1, examples=["C"])
-    alternate_allele: str = Field(..., description="Alternate (mutant) nucleotide sequence", min_length=1, examples=["T"])
-    gene_symbol: str = Field("UNKNOWN", description="HGNC Gene Symbol", examples=["TP53"])
-    variant_type: Optional[str] = Field("single nucleotide variant", description="Variant classification type", examples=["single nucleotide variant", "deletion", "insertion", "indel"])
-    hgvs_name: Optional[str] = Field(None, description="Optional HGVS notation nomenclature", examples=["NM_000546.5(TP53):c.844C>T (p.Arg282Trp)"])
+    position: int = Field(..., description="Genomic start coordinate (GRCh38)", gt=0, le=300_000_000, examples=[7673802])
+    reference_allele: str = Field(..., description="Reference nucleotide sequence", min_length=1, max_length=1000, examples=["C"])
+    alternate_allele: str = Field(..., description="Alternate (mutant) nucleotide sequence", min_length=1, max_length=1000, examples=["T"])
+    gene_symbol: str = Field("UNKNOWN", description="HGNC Gene Symbol", max_length=64, examples=["TP53"])
+    variant_type: Optional[str] = Field("single nucleotide variant", description="Variant classification type", max_length=128, examples=["single nucleotide variant", "deletion", "insertion", "indel"])
+    hgvs_name: Optional[str] = Field(None, description="Optional HGVS notation nomenclature", max_length=256, examples=["NM_000546.5(TP53):c.844C>T (p.Arg282Trp)"])
 
     @field_validator("chromosome")
     @classmethod
@@ -42,6 +44,7 @@ class VariantInput(BaseModel):
         return v.strip().upper() if v else "UNKNOWN"
 
 class VariantBatchInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     variants: List[VariantInput] = Field(..., min_length=1, max_length=100)
 
 class BiologicalFeatures(BaseModel):
@@ -77,6 +80,9 @@ class PredictionResponse(BaseModel):
     explanation: str
     scientific_disclaimer: str
     model_version: str
+    model_status: Optional[str] = Field(None, description="production_default or experimental")
+    probability_calibration_status: Optional[str] = Field(None, description="uncalibrated unless verified")
+    warnings: Optional[List[str]] = None
 
 class BatchPredictionResponse(BaseModel):
     total_processed: int

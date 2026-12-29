@@ -84,14 +84,32 @@ async def get_model_info():
         available_figures=available_figs
     )
 
+FIGURE_ALIAS_MAP = {
+    "confusion_matrix.png": (
+        "confusion_matrix_v2_2.png",
+        "confusion_matrix_v2_1.png",
+        "confusion_matrix_v2.png",
+    ),
+}
+
 @router.get("/model/figures/{filename}", tags=["Model"])
 async def get_figure(filename: str = Path(..., description="Figure filename (e.g. confusion_matrix.png)")):
     """Streams publication-grade scientific evaluation figures."""
     safe_filename = os.path.basename(filename)
-    fig_path = os.path.join(settings.FIGURES_DIR, safe_filename)
-    if not os.path.exists(fig_path):
-        raise HTTPException(status_code=404, detail=f"Figure '{safe_filename}' not found.")
-    return FileResponse(fig_path, media_type="image/png")
+    figures_root = os.path.realpath(settings.FIGURES_DIR)
+
+    # 1. Exact filename lookup first (preserves v1 and direct versioned access)
+    exact_path = os.path.realpath(os.path.join(figures_root, safe_filename))
+    if exact_path.startswith(figures_root + os.sep) and os.path.isfile(exact_path):
+        return FileResponse(exact_path, media_type="image/png")
+
+    # 2. Explicit allowlisted alias fallback for versioned artifact directories
+    for alias_name in FIGURE_ALIAS_MAP.get(safe_filename, ()):
+        alias_path = os.path.realpath(os.path.join(figures_root, alias_name))
+        if alias_path.startswith(figures_root + os.sep) and os.path.isfile(alias_path):
+            return FileResponse(alias_path, media_type="image/png")
+
+    raise HTTPException(status_code=404, detail=f"Figure '{safe_filename}' not found.")
 
 @router.get("/dataset/summary", response_model=DatasetSummaryResponse, tags=["Dataset"])
 async def get_dataset_summary():

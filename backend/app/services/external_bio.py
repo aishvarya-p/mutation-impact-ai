@@ -10,13 +10,34 @@ Implements:
 - No invented or fabricated data
 """
 
+from collections import OrderedDict
 import time
 import httpx
 from typing import Optional, Dict, Any
 from backend.app.api.schemas import ExternalAnnotation
 
-# In-memory gene annotation cache
-_GENE_CACHE: Dict[str, Dict[str, Any]] = {}
+# Bounded LRU cache with TTL (never caches transient failures permanently)
+MAX_CACHE_SIZE = 256
+CACHE_TTL_SECONDS = 3600
+_GENE_CACHE: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
+
+
+def _cache_get(gene: str) -> Optional[Dict[str, Any]]:
+    entry = _GENE_CACHE.get(gene)
+    if entry is None:
+        return None
+    if time.time() - entry["cached_at"] > CACHE_TTL_SECONDS:
+        _GENE_CACHE.pop(gene, None)
+        return None
+    _GENE_CACHE.move_to_end(gene)
+    return entry["data"]
+
+
+def _cache_set(gene: str, data: Dict[str, Any]) -> None:
+    _GENE_CACHE[gene] = {"data": data, "cached_at": time.time()}
+    _GENE_CACHE.move_to_end(gene)
+    while len(_GENE_CACHE) > MAX_CACHE_SIZE:
+        _GENE_CACHE.popitem(last=False)
 
 # Known curated human gene profiles for immediate zero-latency local fallback
 CURATED_GENE_PROFILES = {
@@ -84,17 +105,18 @@ async def fetch_external_gene_annotation(gene_symbol: str) -> ExternalAnnotation
             status="Not Provided"
         )
         
-    # Check cache first
-    if gene in _GENE_CACHE:
-        cached = _GENE_CACHE[gene]
+    # Check bounded LRU + TTL cache first
+    cached = _cache_get(gene)
+    if cached is not None:
         return ExternalAnnotation(**cached)
         
-    # Attempt Ensembl REST API lookup
+    # Attempt Ensembl REST API lookup with strict connect/read timeouts
     ensembl_url = f"https://rest.ensembl.org/lookup/symbol/homo_sapiens/{gene}?content-type=application/json"
     headers = {"User-Agent": "MutationImpactAI/1.0 (Research Pipeline)"}
+    timeout = httpx.Timeout(2.0, connect=1.0)
     
     try:
-        async with httpx.AsyncClient(timeout=2.0) as client:
+        async with httpx.AsyncClient(timeout=timeout) as client:
             resp = await client.get(ensembl_url, headers=headers)
             if resp.status_code == 200:
                 data = resp.json()
@@ -107,40 +129,38 @@ async def fetch_external_gene_annotation(gene_symbol: str) -> ExternalAnnotation
                     "gene_description": desc or f"Ensembl human gene record for {gene}.",
                     "ensembl_id": data.get("id"),
                     "chromosome_location": f"chr{data.get('seq_region_name', '')}:{data.get('start', '')}-{data.get('end', '')}",
-                    "ncbi_id": None,
+                    "ncbi_gene_id": None,
                     "source": "Ensembl REST API (Live)",
                     "status": "Verified"
                 }
-                _GENE_CACHE[gene] = annotation_dict
+                _cache_set(gene, annotation_dict)
                 return ExternalAnnotation(**annotation_dict)
     except Exception:
-        # Network timeout, DNS failure, or sandbox restriction
+        # Network timeout, rate limit, DNS failure, or sandbox restriction — do NOT cache failure
         pass
         
-    # Curated fallback check
+    # Curated fallback check (safe to cache)
     if gene in CURATED_GENE_PROFILES:
         curated = CURATED_GENE_PROFILES[gene]
         res = {
             "gene_symbol": gene,
             "gene_description": curated["description"],
-            "ncbi_id": curated["ncbi_id"],
+            "ncbi_gene_id": curated["ncbi_id"],
             "ensembl_id": curated["ensembl_id"],
             "chromosome_location": curated["location"],
             "source": "Curated Reference Annotation",
             "status": "Verified (Curated)"
         }
-        _GENE_CACHE[gene] = res
+        _cache_set(gene, res)
         return ExternalAnnotation(**res)
         
-    # Graceful fallback when remote gene could not be retrieved
-    res = {
-        "gene_symbol": gene,
-        "gene_description": f"Gene record for {gene}. External biological databases could not be contacted at this moment.",
-        "ncbi_id": None,
-        "ensembl_id": None,
-        "chromosome_location": None,
-        "source": "Local Fallback",
-        "status": "External Details Unavailable"
-    }
-    _GENE_CACHE[gene] = res
-    return ExternalAnnotation(**res)
+    # Graceful fallback when remote gene could not be retrieved (NOT permanently cached)
+    return ExternalAnnotation(
+        gene_symbol=gene,
+        gene_description=f"Gene record for {gene}. External biological databases could not be contacted at this moment.",
+        ncbi_gene_id=None,
+        ensembl_id=None,
+        chromosome_location=None,
+        source="Local Fallback",
+        status="External Details Unavailable"
+    )

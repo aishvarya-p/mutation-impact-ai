@@ -130,6 +130,17 @@ def test_get_figure(client):
     assert response.status_code == 200
     assert response.headers["content-type"] == "image/png"
 
+
+def test_get_all_advertised_figures(client):
+    info_resp = client.get("/api/model/info")
+    assert info_resp.status_code == 200
+    available_figures = info_resp.json()["available_figures"]
+    assert len(available_figures) > 0
+    for fig_name in available_figures:
+        resp = client.get(f"/api/model/figures/{fig_name}")
+        assert resp.status_code == 200, f"Advertised figure failed: {fig_name}"
+        assert resp.headers["content-type"] == "image/png"
+
 def test_get_external_gene(client):
     response = client.get("/api/external/gene/TP53")
     assert response.status_code == 200

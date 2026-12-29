@@ -4,7 +4,7 @@
 
 @layer base {
   body {
-    @apply bg-ivory-100 text-slate-800 font-sans;
+    @apply bg-canvas text-ink font-sans;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -14,23 +14,31 @@
   }
 }
 
-/* Custom scientific subtle focus states */
-input:focus, select:focus, textarea:focus {
-  @apply outline-none ring-2 ring-scientific-500/30 border-scientific-600;
+@layer components {
+  .btn-teal {
+    @apply inline-flex items-center justify-center bg-teal text-white px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-teal-dark transition-colors;
+  }
+
+  .btn-outline-teal {
+    @apply inline-flex items-center justify-center bg-white text-ink px-5 py-2.5 rounded-lg text-sm font-medium border border-line hover:border-teal hover:text-teal transition-colors;
+  }
 }
 
-/* Custom clean scrollbar */
+input:focus, select:focus, textarea:focus, button:focus-visible {
+  @apply outline-none ring-2 ring-teal/25 border-teal;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f4f1;
+  background: #E7EFEC;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #B9C8C2;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #52645F;
 }

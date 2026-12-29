@@ -20,7 +20,26 @@ export async function predictVariant(variant: VariantInput): Promise<PredictionR
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    const message = errorData.detail || `Prediction request failed with status ${response.status}`;
+    let message = `Prediction request failed with status ${response.status}`;
+    const detail = errorData?.detail;
+    if (typeof detail === 'string' && detail.trim()) {
+      message = response.status >= 500
+        ? 'Internal server error during prediction. Please try again later.'
+        : detail;
+    } else if (Array.isArray(detail) && detail.length > 0) {
+      const formatted = detail
+        .map((item: { loc?: unknown[]; msg?: string }) => {
+          const field = Array.isArray(item?.loc)
+            ? item.loc.filter((p) => p !== 'body').join('.')
+            : '';
+          const msg = typeof item?.msg === 'string' ? item.msg : 'Invalid value';
+          return field ? `${field}: ${msg}` : msg;
+        })
+        .filter(Boolean);
+      if (formatted.length > 0) {
+        message = formatted.join(' | ');
+      }
+    }
     throw new Error(message);
   }
 

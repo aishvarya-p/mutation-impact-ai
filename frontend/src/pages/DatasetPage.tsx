@@ -1,169 +1,252 @@
 import React from 'react';
-import { Database, Filter, CheckCircle2, FileText, ExternalLink } from 'lucide-react';
+import { Database, Filter, ExternalLink, AlertTriangle } from 'lucide-react';
 import { DatasetSummaryResponse } from '../types';
 
 interface DatasetPageProps {
   datasetSummary: DatasetSummaryResponse | null;
 }
 
+const FEATURE_GROUPS = [
+  {
+    title: 'Variant-Level Features',
+    desc: 'Chromosome index, normalized and log-transformed genomic position, allele lengths, length difference, and indel framing indicators.',
+  },
+  {
+    title: 'Nucleotide Chemistry',
+    desc: 'SNV transition vs. transversion flags, CpG deamination indicator (C>T / G>A), and specific single-nucleotide substitution codes.',
+  },
+  {
+    title: 'Molecular Consequence',
+    desc: 'HGVS-derived consequence indicators (nonsense, frameshift, splice, synonymous, missense), loss-of-function flag, Grantham distance, charge, and polarity change.',
+  },
+  {
+    title: 'Gene-Level Context',
+    desc: 'Smoothed empirical Bayes gene pathogenicity propensity computed from training-fold labels (excluded in the v2.2 variant-focused experiment).',
+  },
+];
+
 export const DatasetPage: React.FC<DatasetPageProps> = ({ datasetSummary }) => {
+  const total = datasetSummary?.total_variants ?? 0;
+  const benign = datasetSummary?.benign_variants ?? 0;
+  const pathogenic = datasetSummary?.pathogenic_variants ?? 0;
+  const benignPct = total > 0 ? (benign / total) * 100 : 0;
+  const pathogenicPct = total > 0 ? (pathogenic / total) * 100 : 0;
+
+  const topGenes = datasetSummary?.top_10_genes
+    ? Object.entries(datasetSummary.top_10_genes)
+    : [];
+  const maxGeneCount = topGenes.length > 0 ? Math.max(...topGenes.map(([, c]) => c)) : 1;
+
+  const variantTypes = datasetSummary?.variant_types
+    ? Object.entries(datasetSummary.variant_types)
+    : [];
+
   return (
-    <div className="max-w-7xl mx-auto px-6 py-8 space-y-10">
-      {/* Header */}
-      <div>
-        <div className="flex items-center space-x-2 text-xs text-slate-500 mb-1">
-          <span>Data Provenance</span>
-          <span>•</span>
-          <span className="text-slate-800 font-medium">ClinVar Benchmark Data</span>
-        </div>
-        <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Dataset Provenance &amp; Preprocessing</h2>
-        <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-          Authentic human clinical variant records sourced directly from the National Center for Biotechnology Information (NCBI) ClinVar repository.
+    <div className="max-w-7xl mx-auto px-5 sm:px-8 py-10 space-y-12">
+      {/* Introduction */}
+      <div className="border-b border-line pb-6 space-y-2 max-w-3xl">
+        <p className="font-mono text-xs text-teal font-medium">Dataset Exploration Workspace</p>
+        <h1 className="font-serif text-3xl sm:text-4xl font-medium text-ink">
+          Explore the dataset behind the model.
+        </h1>
+        <p className="text-sm text-ink-muted leading-relaxed">
+          Understand the genetic variant data, classification distribution, and computational
+          features used in this research environment.
         </p>
       </div>
 
-      {/* Dataset Overview Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-lg p-5 border border-slate-200 shadow-xs">
-          <span className="text-xs text-slate-500 uppercase tracking-wider block mb-1">Total Processed Records</span>
-          <div className="text-2xl font-bold text-slate-900 font-mono">
-            {datasetSummary?.total_variants ? datasetSummary.total_variants.toLocaleString() : '20,000'}
+      {/* A. Compact Dataset Overview Ledger */}
+      <section className="bg-white border border-line rounded-xl divide-y sm:divide-y-0 sm:divide-x divide-line grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="p-5 space-y-1">
+          <div className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">Total Variants</div>
+          <div className="font-mono text-2xl font-semibold text-ink">
+            {datasetSummary ? datasetSummary.total_variants.toLocaleString() : '—'}
           </div>
-          <span className="text-xs text-slate-400 mt-1 block">Authentic ClinVar GRCh38 records</span>
+          <div className="text-[11px] text-ink-muted">ClinVar GRCh38 records</div>
         </div>
-
-        <div className="bg-white rounded-lg p-5 border border-slate-200 shadow-xs">
-          <span className="text-xs text-slate-500 uppercase tracking-wider block mb-1">Class Balance</span>
-          <div className="text-2xl font-bold text-emerald-700 font-mono">
-            50% / 50%
+        <div className="p-5 space-y-1">
+          <div className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">Unique Genes</div>
+          <div className="font-mono text-2xl font-semibold text-ink">
+            {datasetSummary ? datasetSummary.unique_genes.toLocaleString() : '—'}
           </div>
-          <span className="text-xs text-slate-400 mt-1 block">10,000 Benign • 10,000 Pathogenic</span>
+          <div className="text-[11px] text-ink-muted">Distinct HGNC symbols</div>
         </div>
-
-        <div className="bg-white rounded-lg p-5 border border-slate-200 shadow-xs">
-          <span className="text-xs text-slate-500 uppercase tracking-wider block mb-1">Unique Human Genes</span>
-          <div className="text-2xl font-bold text-slate-900 font-mono">
-            {datasetSummary?.unique_genes ? datasetSummary.unique_genes.toLocaleString() : '3,100+'}
+        <div className="p-5 space-y-1">
+          <div className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">Chromosomes</div>
+          <div className="font-mono text-2xl font-semibold text-ink">
+            {datasetSummary ? datasetSummary.chromosomes_represented.length : '—'}
           </div>
-          <span className="text-xs text-slate-400 mt-1 block">Spanning cancer &amp; Mendelian loci</span>
+          <div className="text-[11px] text-ink-muted">Represented in extract</div>
         </div>
-
-        <div className="bg-white rounded-lg p-5 border border-slate-200 shadow-xs">
-          <span className="text-xs text-slate-500 uppercase tracking-wider block mb-1">Human Chromosomes</span>
-          <div className="text-2xl font-bold text-slate-900 font-mono">
-            25
-          </div>
-          <span className="text-xs text-slate-400 mt-1 block">Chromosomes 1-22, X, Y, and MT</span>
+        <div className="p-5 space-y-1">
+          <div className="font-mono text-[10px] uppercase tracking-wider text-ink-muted">Classes</div>
+          <div className="font-mono text-2xl font-semibold text-teal">2</div>
+          <div className="text-[11px] text-ink-muted">Benign vs. Pathogenic</div>
         </div>
-      </div>
+      </section>
 
-      {/* Data Source & Hygiene Documentation */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs space-y-4">
-          <div className="flex items-center space-x-2 text-slate-900 font-bold text-sm">
-            <Database className="w-4 h-4 text-scientific-700" />
-            <span>Official Repository &amp; Assembly</span>
+      {/* B. Classification Distribution */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="lg:col-span-7 bg-white border border-line rounded-xl p-6 space-y-5">
+          <div className="space-y-1">
+            <h2 className="font-serif text-2xl text-ink">Classification Distribution</h2>
+            <p className="text-xs text-ink-muted">
+              Curated binary labels mapped from ClinVar clinical significance terms. This balanced
+              research extract does <strong>not</strong> represent population prevalence.
+            </p>
           </div>
-          <p className="text-xs text-slate-600 leading-relaxed">
-            The variants were acquired from the official NCBI ClinVar release archive (<code className="bg-slate-100 px-1 py-0.5 rounded text-[11px]">variant_summary.txt.gz</code>).
-          </p>
-          <ul className="space-y-2 text-xs text-slate-700">
-            <li className="flex items-start space-x-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0 mt-0.5" />
-              <span><strong>Genome Build:</strong> GRCh38 (Genome Reference Consortium Human Build 38).</span>
-            </li>
-            <li className="flex items-start space-x-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0 mt-0.5" />
-              <span><strong>Release Date:</strong> November 2026 official ClinVar public release.</span>
-            </li>
-            <li className="flex items-start space-x-2">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0 mt-0.5" />
-              <span><strong>Deduplication:</strong> Deduplicated on unique genomic coordinate key <code className="bg-slate-100 px-1 rounded text-[11px]">chr:pos:ref&gt;alt</code>.</span>
-            </li>
-          </ul>
 
-          <div className="pt-2">
-            <a
-              href="https://ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/variant_summary.txt.gz"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center space-x-1.5 text-xs text-scientific-700 hover:text-scientific-900 font-semibold"
-            >
-              <span>View NCBI ClinVar FTP Source</span>
-              <ExternalLink className="w-3 h-3" />
-            </a>
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs space-y-4">
-          <div className="flex items-center space-x-2 text-slate-900 font-bold text-sm">
-            <Filter className="w-4 h-4 text-scientific-700" />
-            <span>Clinical Filtering &amp; Label Hygiene</span>
-          </div>
-          <p className="text-xs text-slate-600 leading-relaxed">
-            Clinical significance terms in ClinVar were mapped to binary clinical endpoints under strict quality controls:
-          </p>
-          <ul className="space-y-2 text-xs text-slate-700">
-            <li className="flex items-start space-x-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 mt-1.5 flex-shrink-0"></span>
-              <span><strong>Class 0 (Benign):</strong> Mapped from &quot;Benign&quot;, &quot;Likely benign&quot;, &quot;Benign/Likely benign&quot;.</span>
-            </li>
-            <li className="flex items-start space-x-2">
-              <span className="w-2 h-2 rounded-full bg-rose-500 mt-1.5 flex-shrink-0"></span>
-              <span><strong>Class 1 (Pathogenic):</strong> Mapped from &quot;Pathogenic&quot;, &quot;Likely pathogenic&quot;, &quot;Pathogenic/Likely pathogenic&quot;.</span>
-            </li>
-            <li className="flex items-start space-x-2">
-              <span className="w-2 h-2 rounded-full bg-amber-500 mt-1.5 flex-shrink-0"></span>
-              <span><strong>Excluded Ambiguities:</strong> Conflicting classifications, &quot;Uncertain significance&quot; (VUS), and unannotated records were strictly excluded to ensure unambiguous ground truth.</span>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      {/* Top Genes in Benchmark */}
-      {datasetSummary?.top_10_genes && (
-        <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs space-y-4">
-          <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Top Clinically Profiled Genes</h3>
-          <p className="text-xs text-slate-500">
-            High-representation genes in the benchmark dataset reflecting major clinical sequencing panels (e.g., hereditary breast/ovarian cancer, Lynch syndrome, cardiac channelopathies, familial hypercholesterolemia):
-          </p>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            {Object.entries(datasetSummary.top_10_genes).map(([gene, count]) => (
-              <div key={gene} className="bg-slate-50 border border-slate-200 rounded-md p-3">
-                <span className="font-bold text-slate-900 text-sm block font-mono">{gene}</span>
-                <span className="text-xs text-slate-500">{count.toLocaleString()} variants</span>
+          {datasetSummary ? (
+            <div className="space-y-4">
+              <div className="w-full h-5 rounded-lg overflow-hidden flex border border-line bg-mist">
+                <div
+                  style={{ width: `${benignPct}%` }}
+                  className="bg-teal transition-all duration-500"
+                  title={`Benign: ${benign.toLocaleString()} (${benignPct.toFixed(1)}%)`}
+                />
+                <div
+                  style={{ width: `${pathogenicPct}%` }}
+                  className="bg-coral transition-all duration-500"
+                  title={`Pathogenic: ${pathogenic.toLocaleString()} (${pathogenicPct.toFixed(1)}%)`}
+                />
               </div>
-            ))}
-          </div>
+
+              <div className="grid grid-cols-2 gap-4 text-xs">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-3 h-3 rounded-sm bg-teal flex-shrink-0" />
+                  <div>
+                    <div className="font-semibold text-ink">Benign (Class 0)</div>
+                    <div className="font-mono text-ink-muted">
+                      {benign.toLocaleString()} ({benignPct.toFixed(1)}%)
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <span className="w-3 h-3 rounded-sm bg-coral flex-shrink-0" />
+                  <div>
+                    <div className="font-semibold text-ink">Pathogenic (Class 1)</div>
+                    <div className="font-mono text-ink-muted">
+                      {pathogenic.toLocaleString()} ({pathogenicPct.toFixed(1)}%)
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <p className="text-xs text-ink-muted">
+              Dataset summary is unavailable. Ensure the FastAPI backend is running.
+            </p>
+          )}
         </div>
+
+        {/* Source & Label Mapping */}
+        <div className="lg:col-span-5 bg-white border border-line rounded-xl p-6 space-y-4">
+          <div className="flex items-center gap-2 text-ink font-semibold text-sm">
+            <Database className="w-4 h-4 text-teal" />
+            <span>Provenance &amp; Filtering</span>
+          </div>
+          <ul className="space-y-2.5 text-xs text-ink-muted leading-relaxed">
+            <li className="flex items-start gap-2">
+              <Filter className="w-3.5 h-3.5 text-teal flex-shrink-0 mt-0.5" />
+              <span>
+                <strong className="text-ink">Source:</strong> NCBI ClinVar public archive (GRCh38),
+                deduplicated by genomic key <code className="font-mono bg-canvas px-1 rounded">chr:pos:ref&gt;alt</code>.
+              </span>
+            </li>
+            <li className="flex items-start gap-2">
+              <Filter className="w-3.5 h-3.5 text-teal flex-shrink-0 mt-0.5" />
+              <span>
+                <strong className="text-ink">Excluded:</strong> Conflicting interpretations,
+                uncertain significance (VUS), and unannotated records.
+              </span>
+            </li>
+          </ul>
+          <a
+            href="https://ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/variant_summary.txt.gz"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal hover:underline"
+          >
+            <span>NCBI ClinVar FTP Source</span>
+            <ExternalLink className="w-3 h-3" />
+          </a>
+        </div>
+      </section>
+
+      {/* C. Top Genes & Variant Types */}
+      {datasetSummary && (
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div className="lg:col-span-7 bg-white border border-line rounded-xl p-6 space-y-4">
+            <h2 className="font-serif text-xl text-ink">Top Represented Genes</h2>
+            <p className="text-xs text-ink-muted">
+              Variant counts for the 10 most frequent genes in the extract.
+            </p>
+            <div className="space-y-2.5">
+              {topGenes.map(([gene, count]) => (
+                <div key={gene} className="grid grid-cols-12 items-center gap-3 text-xs">
+                  <span className="col-span-3 sm:col-span-2 font-mono font-semibold text-ink truncate">
+                    {gene}
+                  </span>
+                  <div className="col-span-7 sm:col-span-8 bg-mist rounded-full h-2.5 overflow-hidden">
+                    <div
+                      style={{ width: `${(count / maxGeneCount) * 100}%` }}
+                      className="bg-teal h-full rounded-full"
+                    />
+                  </div>
+                  <span className="col-span-2 font-mono text-right text-ink-muted">
+                    {count.toLocaleString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 bg-white border border-line rounded-xl p-6 space-y-4">
+            <h2 className="font-serif text-xl text-ink">Variant Types</h2>
+            <dl className="divide-y divide-line text-xs">
+              {variantTypes.map(([type, count]) => (
+                <div key={type} className="py-2.5 flex justify-between gap-4">
+                  <dt className="text-ink-muted capitalize">{type}</dt>
+                  <dd className="font-mono font-medium text-ink">{count.toLocaleString()}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
       )}
 
-      {/* Storage Architecture */}
-      <div className="bg-slate-50 border border-slate-200 rounded-xl p-6 space-y-3">
-        <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center space-x-2">
-          <FileText className="w-4 h-4 text-scientific-700" />
-          <span>Reproducibility &amp; Data Pipeline Architecture</span>
-        </h3>
-        <p className="text-xs text-slate-600 leading-relaxed">
-          The project maintains strict architectural separation between raw external downloads and cleaned modeling data:
-        </p>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
-          <div className="bg-white p-3 rounded border border-slate-200">
-            <span className="text-slate-400 block text-[10px]">RAW DIRECTORY</span>
-            <span className="text-slate-800 font-semibold">data/raw/clinvar_raw_variants.tsv</span>
-            <p className="text-[11px] text-slate-500 mt-1 font-sans">
-              Contains unaltered extracted ClinVar columns and metadata JSON with download timestamp.
-            </p>
-          </div>
-          <div className="bg-white p-3 rounded border border-slate-200">
-            <span className="text-slate-400 block text-[10px]">PROCESSED DIRECTORY</span>
-            <span className="text-slate-800 font-semibold">data/processed/clinvar_cleaned.tsv</span>
-            <p className="text-[11px] text-slate-500 mt-1 font-sans">
-              Cleaned, validated numerical dataset formatted for Scikit-learn pipelines with zero data leakage.
-            </p>
-          </div>
+      {/* D. Computational Feature Groups */}
+      <section className="space-y-4">
+        <div className="space-y-1">
+          <h2 className="font-serif text-2xl text-ink">Computational Feature Groups</h2>
+          <p className="text-xs text-ink-muted">
+            Overview of the biological and sequence-level features derived from raw variant records.
+          </p>
         </div>
-      </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {FEATURE_GROUPS.map((g) => (
+            <div key={g.title} className="bg-white border border-line rounded-xl p-5 space-y-1.5">
+              <h3 className="text-sm font-semibold text-ink">{g.title}</h3>
+              <p className="text-xs text-ink-muted leading-relaxed">{g.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* E. Research Limitations */}
+      <section className="bg-coral-soft border border-coral/30 rounded-xl p-6 space-y-2.5 text-xs text-ink">
+        <div className="font-semibold text-coral-dark flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4" />
+          <span>Dataset Limitations</span>
+        </div>
+        <ul className="list-disc list-inside space-y-1 text-ink-muted leading-relaxed">
+          <li>Derived from historical ClinVar submissions; reflects submission bias and heavily studied genes.</li>
+          <li>Dataset composition and class balance can strongly influence model scores and threshold behaviour.</li>
+          <li>Performance on this extract does not establish generalisation to all unseen genes or variants.</li>
+          <li>Repeated gene-grouped evaluations are internal robustness checks, not external validation.</li>
+          <li>For research and educational exploration only—not a clinical diagnostic tool.</li>
+        </ul>
+      </section>
     </div>
   );
 };

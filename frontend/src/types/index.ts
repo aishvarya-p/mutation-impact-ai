@@ -51,6 +51,9 @@ export interface PredictionResponse {
   explanation: string;
   scientific_disclaimer: string;
   model_version: string;
+  model_status?: string;
+  probability_calibration_status?: string;
+  warnings?: string[];
 }
 
 export interface ModelMetrics {

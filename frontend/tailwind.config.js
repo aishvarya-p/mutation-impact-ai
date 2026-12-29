@@ -7,33 +7,52 @@ export default {
   theme: {
     extend: {
       colors: {
+        canvas: '#F5F7F6',
+        mist: '#E7EFEC',
+        line: '#D8E1DD',
+        ink: {
+          DEFAULT: '#183B36',
+          muted: '#52645F',
+        },
+        teal: {
+          DEFAULT: '#176B5B',
+          dark: '#125548',
+          soft: '#E7EFEC',
+        },
+        coral: {
+          DEFAULT: '#D77A68',
+          dark: '#B85D4C',
+          soft: '#FAF0ED',
+        },
+        // Compatibility aliases so untouched pages continue compiling seamlessly
         scientific: {
-          950: '#03231e',
-          900: '#063d34',
-          800: '#0d574b',
-          700: '#116e5f',
-          600: '#178a77',
-          500: '#1faa93',
-          400: '#34d399',
-          300: '#6ee7b7',
-          200: '#a7f3d0',
-          100: '#ccfbf1',
-          50: '#f0fdf9',
+          950: '#102A26',
+          900: '#183B36',
+          800: '#176B5B',
+          700: '#1E7E6C',
+          600: '#2A917E',
+          500: '#3EA390',
+          400: '#64B8A8',
+          300: '#94CFC4',
+          200: '#C4E3DC',
+          100: '#E7EFEC',
+          50: '#F5F7F6',
         },
         ivory: {
-          50: '#fdfdfc',
-          100: '#f9faf8',
-          200: '#f1f4f1',
-          300: '#e5e9e5',
+          50: '#FFFFFF',
+          100: '#F5F7F6',
+          200: '#E7EFEC',
+          300: '#D8E1DD',
         },
         slate: {
-          850: '#162032',
-          950: '#090d16',
+          850: '#183B36',
+          950: '#102A26',
         }
       },
       fontFamily: {
-        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
-        mono: ['JetBrains Mono', 'Fira Code', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+        serif: ['Newsreader', 'Georgia', 'Cambria', 'serif'],
+        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       }
     },
   },
