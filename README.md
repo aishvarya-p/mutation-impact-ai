@@ -1,8 +1,8 @@
 # Mutation Impact AI
 
-A computational genomics research and educational platform for exploring human genetic variant classification, engineered biological features, and machine learning model behaviour.
+A computational genomics research and educational platform for exploring human genetic variant classification, variant-derived computational features, and machine learning model behaviour.
 
-**Live Application:** [https://mutation-impact-ai.onrender.com](https://mutation-impact-ai.onrender.com) · **API Docs:** [/docs](https://mutation-impact-ai.onrender.com/docs) · **Health:** [/health](https://mutation-impact-ai.onrender.com/health)
+**Live Application:** [https://mutation-impact-ai.onrender.com/](https://mutation-impact-ai.onrender.com/) · **API Documentation:** [https://mutation-impact-ai.onrender.com/docs](https://mutation-impact-ai.onrender.com/docs) · **Health Check:** [https://mutation-impact-ai.onrender.com/health](https://mutation-impact-ai.onrender.com/health)
 
 > **Research & Educational Use Only:** Mutation Impact AI is **not** a medical diagnostic tool. Model probability outputs are **uncalibrated** research estimates derived from historical ClinVar records and must not be used for clinical decision-making.
 
@@ -18,17 +18,17 @@ The deployed production service runs as a single **Render Free-tier Python web s
 
 | Overview Dashboard | Variant Analysis |
 | :---: | :---: |
-| ![Dashboard](docs/screenshots/dashboard_view.png) | ![Variant Analysis](docs/screenshots/predict_view.png) |
+| ![Mutation Impact AI overview dashboard showing dataset summary and model snapshot](docs/screenshots/dashboard_view.png) | ![Variant Analysis console showing TP53 p.Arg282Trp classification, uncalibrated score, and Ensembl annotation](docs/screenshots/predict_view.png) |
 
 | Model Performance | Dataset Exploration |
 | :---: | :---: |
-| ![Model Performance](docs/screenshots/performance_view.png) | ![Dataset Exploration](docs/screenshots/dataset_view.png) |
+| ![Model Performance page displaying five-algorithm comparison table and confusion matrix](docs/screenshots/performance_view.png) | ![Dataset Exploration page displaying ClinVar GRCh38 class balance, top genes, and variant types](docs/screenshots/dataset_view.png) |
 
 ## Key Features
 
 - **Interactive Variant Analysis:** Submit GRCh38 coordinates, alleles, gene symbol, and optional HGVS notation (or load example presets) to inspect classification, uncalibrated model score, extracted features, model status, warnings, and optional Ensembl annotations.
 - **Model Performance Explorer:** Compare five scikit-learn classifiers across accuracy, precision, recall, specificity, F1-score, and ROC-AUC, with confusion matrix, ROC, precision–recall, and feature importance figures.
-- **Dataset Exploration:** Live ClinVar GRCh38 counts, binary class balance bar, top 10 represented genes, variant types, and feature group explanations.
+- **Dataset Exploration:** ClinVar GRCh38 dataset statistics, binary class balance bar, top 10 represented genes, variant types, and feature group explanations.
 - **Methodology & Limitations:** Transparent walkthrough of the 6-step ML pipeline, versioned model history (`v1`, `v2.1`, `v2.2`), and responsible-use caveats.
 - **Backend Reliability:** Atomic model loading, env-configurable `MODEL_VERSION_DIR` and `CORS_ORIGINS`, strict Pydantic v2 validation (`extra="forbid"`), bounded LRU+TTL cache for external annotations, and safe error handling.
 
@@ -55,7 +55,7 @@ The deployed production service runs as a single **Render Free-tier Python web s
 - **Labels:** Benign (`0`) vs. Pathogenic (`1`). Conflicting classifications, VUS, and unannotated records were excluded.
 - **Note:** ClinVar contains submissions with varying review statuses; this project does not claim every record is peer-reviewed. The balanced extract does not represent population prevalence.
 
-### Production Default (`v1`) — Random Stratified Holdout (`N = 4,000`)
+### Production Default (`v1`) — Random Stratified Holdout Test Set (`N = 4,000`)
 
 | Model | 5-Fold CV Acc (±std) | Test Acc | Precision | Recall | Specificity | F1-Score | ROC-AUC |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
