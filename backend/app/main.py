@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 logger = logging.getLogger(__name__)
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 
 # Ensure project root is in sys.path
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -62,9 +62,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# 1. Required Root Endpoint: GET /
+# 1. Required Root Endpoint: GET / -> Redirects to built frontend /app/
 @app.get("/", tags=["System"])
 async def root():
+    if os.path.exists(os.path.join(PROJECT_ROOT, "frontend", "dist")):
+        return RedirectResponse(url="/app/", status_code=307)
     return {
         "project": settings.PROJECT_NAME,
         "title": settings.PROJECT_TITLE,

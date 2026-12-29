@@ -28,12 +28,12 @@ def client():
         yield test_client
 
 def test_root_endpoint(client):
-    response = client.get("/")
-    assert response.status_code == 200
-    data = response.json()
-    assert data["project"] == "Mutation Impact AI"
-    assert data["status"] == "online"
-    assert "disclaimer" in data
+    response = client.get("/", follow_redirects=False)
+    assert response.status_code == 307
+    assert response.headers["location"] == "/app/"
+    app_response = client.get("/app/")
+    assert app_response.status_code == 200
+    assert "text/html" in app_response.headers["content-type"]
 
 def test_health_endpoint(client):
     response = client.get("/health")
