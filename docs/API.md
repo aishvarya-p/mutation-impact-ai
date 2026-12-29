@@ -1,16 +1,41 @@
 # Mutation Impact AI — REST API Documentation
 
-**FastAPI High-Performance Inference Endpoints**
+**Production Base URL:** `https://mutation-impact-ai.onrender.com`  
+**Interactive OpenAPI / Swagger Docs:** `https://mutation-impact-ai.onrender.com/docs`  
+**Local Docs:** `http://127.0.0.1:8000/docs`
 
-Interactive Swagger Documentation is served live at: `http://localhost:8000/docs`
+> All probability outputs are **uncalibrated** research model scores, not clinical probabilities or medical diagnoses.
 
 ---
 
-## 1. Primary Inference Endpoint
+## 1. Root & System Endpoints
+
+### `GET /`
+- Returns **`307 Temporary Redirect`** to `/app/` when `frontend/dist` is present.
+- Returns JSON metadata only as a fallback when `frontend/dist` is absent.
+
+### `GET /health`
+Returns operational status and model residency:
+
+```json
+{
+  "status": "healthy",
+  "service_name": "Mutation Impact AI",
+  "version": "1.0.0",
+  "model_loaded": true,
+  "selected_model": "Random Forest"
+}
+```
+
+When the model is not loaded, `status` is `"degraded"`, `model_loaded` is `false`, and `selected_model` is `null`.
+
+---
+
+## 2. Single Variant Prediction
 
 ### `POST /predict` (and `POST /api/predict`)
 
-Predicts the functional clinical impact (Benign vs Pathogenic) for a single human genetic variant.
+Predicts a research classification (`Benign` vs `Pathogenic`) for one human genetic variant. Unexpected extra fields are rejected (`extra="forbid"`).
 
 #### Request Body (`application/json`)
 
@@ -26,17 +51,19 @@ Predicts the functional clinical impact (Benign vs Pathogenic) for a single huma
 }
 ```
 
-| Field | Type | Required | Description |
+| Field | Type | Required | Constraints |
 | :--- | :--- | :--- | :--- |
-| `chromosome` | string | Yes | Chromosome identifier (1–22, X, Y, MT). Case-insensitive, accepts `chr` prefix. |
-| `position` | integer | Yes | Genomic start coordinate (GRCh38 assembly, $> 0$). |
-| `reference_allele` | string | Yes | Wild-type nucleotide sequence (e.g. `C`). |
-| `alternate_allele` | string | Yes | Mutant nucleotide sequence (e.g. `T`). |
-| `gene_symbol` | string | No | HGNC official gene symbol (e.g. `TP53`). |
-| `variant_type` | string | No | `single nucleotide variant`, `deletion`, `insertion`, or `indel`. |
-| `hgvs_name` | string | No | HGVS nomenclature string used to extract codon and amino acid change. |
+| `chromosome` | string | Yes | `1`–`22`, `X`, `Y`, `MT`/`M` (optional `chr` prefix) |
+| `position` | integer | Yes | `1` ≤ position ≤ `300,000,000` (GRCh38) |
+| `reference_allele` | string | Yes | Non-empty, max length `1000`, IUPAC `ACGTUN-` |
+| `alternate_allele` | string | Yes | Non-empty, max length `1000`, IUPAC `ACGTUN-` |
+| `gene_symbol` | string | No | Default `"UNKNOWN"`, max length `64` |
+| `variant_type` | string | No | Default `"single nucleotide variant"`, max length `128` |
+| `hgvs_name` | string | No | Optional, max length `256` |
 
 #### Response (`200 OK`)
+
+Includes all core prediction fields plus backward-compatible Phase 2 metadata (`model_status`, `probability_calibration_status`, `warnings`):
 
 ```json
 {
@@ -72,86 +99,39 @@ Predicts the functional clinical impact (Benign vs Pathogenic) for a single huma
     "ncbi_gene_id": "7157",
     "ensembl_id": "ENSG00000141510",
     "chromosome_location": "17p13.1",
-    "source": "Ensembl REST API (Live)",
-    "status": "Verified"
+    "source": "Curated Reference Annotation",
+    "status": "Verified (Curated)"
   },
-  "explanation": "The genetic variant chr17:7673802 (C>T) in gene TP53 is classified as Pathogenic with an estimated model probability of 90.1% Pathogenic vs 9.9% Benign. The missense substitution yields a Grantham physicochemical distance of 101. A Grantham score exceeding 100 indicates substantial stereochemical and polarity divergence, suggesting destabilizing structural impact on protein folding. The mutation occurs at a classic CpG deamination locus (C>T / G>A transition), a known human mutational hotspot.",
+  "explanation": "The genetic variant chr17:7673802 (C>T) in gene TP53 is classified as Pathogenic ...",
   "scientific_disclaimer": "This application provides research-oriented machine learning predictions based on its training data. Predictions are not medical diagnoses and should not be used for clinical decision-making.",
-  "model_version": "Random Forest v1.0.0"
-}
-```
-
----
-
-## 2. Batch Inference Endpoint
-
-### `POST /api/predict/batch`
-
-Evaluates up to 100 genetic variants in a single API call.
-
-#### Request Body
-
-```json
-{
-  "variants": [
-    {
-      "chromosome": "17",
-      "position": 7673802,
-      "reference_allele": "C",
-      "alternate_allele": "T",
-      "gene_symbol": "TP53"
-    },
-    {
-      "chromosome": "7",
-      "position": 117175400,
-      "reference_allele": "A",
-      "alternate_allele": "G",
-      "gene_symbol": "CFTR",
-      "hgvs_name": "NM_000492.3:c.1584G>A (p.Glu528=)"
-    }
+  "model_version": "Random Forest (v1)",
+  "model_status": "production_default",
+  "probability_calibration_status": "uncalibrated",
+  "warnings": [
+    "Model probabilities are uncalibrated research outputs, not clinically validated probabilities."
   ]
 }
 ```
 
----
-
-## 3. System & Health Endpoints
-
-### `GET /health`
-
-Returns operational health and model memory residency.
-
-```json
-{
-  "status": "healthy",
-  "service_name": "Mutation Impact AI",
-  "version": "1.0.0",
-  "model_loaded": true,
-  "selected_model": "Random Forest"
-}
-```
-
-### `GET /`
-
-Returns root project metadata, version, and links to documentation.
+#### Error Status Codes
+- `422 Unprocessable Entity` — validation error (`detail` array of `{ loc, msg, type }`).
+- `500 Internal Server Error` — safe generic message (stack traces are logged server-side only).
+- `503 Service Unavailable` — model artifacts not loaded in memory.
 
 ---
 
-## 4. Model Metadata & Figure Endpoints
+## 3. Batch Inference
 
-### `GET /api/model/info`
+### `POST /api/predict/batch`
+Accepts `{ "variants": [ ... ] }` with `min_length=1` and `max_length=100`. Returns `total_processed` and ordered `predictions`.
 
-Returns architecture details, 5-model comparative metrics, training/testing sample counts, and feature importances.
+---
 
-### `GET /api/model/figures/{filename}`
+## 4. Model, Figure & Dataset Endpoints
 
-Streams publication-grade PNG evaluation figures generated during training:
-- `confusion_matrix.png`
-- `roc_curve.png`
-- `precision_recall_curve.png`
-- `feature_importance.png`
-- `model_comparison.png`
-
-### `GET /api/dataset/summary`
-
-Returns authentic dataset counts, top genes, and chromosome representations.
+| Endpoint | Description |
+| :--- | :--- |
+| `GET /api/model/info` | Active model architecture, comparative metrics, sample counts, feature importances, and `available_figures`. |
+| `GET /api/model/figures/{filename}` | Streams PNG evaluation figures safely (path-traversal protected; supports exact lookup + allowlisted `confusion_matrix.png` alias for versioned artifacts). |
+| `GET /api/dataset/summary` | Returns ClinVar extract counts, class balance, chromosome list, variant types, and `top_10_genes`. |
+| `GET /api/external/gene/{gene_symbol}` | Ensembl REST lookup with 2s timeout (`connect=1s`), bounded LRU+TTL cache, and curated local fallback. |
